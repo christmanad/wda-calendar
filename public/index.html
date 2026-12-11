@@ -131,6 +131,16 @@ button.danger{border-color:#a3242f;color:#a3242f}
 .check input{width:24px;min-height:24px}
 .help li{margin-bottom:8px}
 .note{background:var(--lav);border-radius:8px;padding:10px 12px;font-size:15px}
+.tw{display:flex;gap:6px}.tw input{flex:1}
+.clk{min-width:48px;padding:0;font-size:22px;border-color:#c9b98a;background:#fff}
+.terr{color:#a8191f;font-weight:700;margin-top:4px}
+.tf.bad input{border-color:#a8191f}
+.tpick{position:fixed;z-index:20;background:#fff;border:2px solid var(--gold);border-radius:12px;padding:12px;box-shadow:0 12px 30px rgba(0,0,0,.3);width:300px;max-width:94vw}
+.tl{font-weight:700;font-size:14px;margin:4px 0}
+.tg{display:grid;gap:6px;margin-bottom:8px}.tg.h{grid-template-columns:repeat(6,1fr)}.tg.m{grid-template-columns:repeat(4,1fr)}.tg.ap{grid-template-columns:1fr 1fr}
+.tg button{padding:4px;min-height:42px;border-color:#d8c99a;color:var(--ink);font-weight:700}
+.tg button.on{background:var(--purple);border-color:var(--purple);color:#fff}
+.tpf{display:flex;justify-content:space-between;gap:8px}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--deep);color:#fff;padding:12px 20px;border-radius:10px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
 #toast.on{opacity:1}
 @media(max-width:520px){.two{grid-template-columns:1fr}}
@@ -155,8 +165,8 @@ button.danger{border-color:#a3242f;color:#a3242f}
       </div>
       <p class="note" id="everyHint" hidden></p>
       <div class="two">
-        <div class="f"><label for="fStart">Starts <small>(optional)</small></label><input id="fStart" type="time"></div>
-        <div class="f"><label for="fEnd">Ends <small>(optional)</small></label><input id="fEnd" type="time"></div>
+        <div class="f tf"><label for="fStart">Starts <small>(optional)</small></label><div class="tw"><input id="fStart" type="text" placeholder="e.g. 7:30 pm" autocomplete="off" inputmode="text"><button type="button" class="clk" data-for="fStart" aria-label="Pick a time">🕖</button></div><small class="terr" hidden>Type a time like 7:30 pm</small></div>
+        <div class="f tf"><label for="fEnd">Ends <small>(optional)</small></label><div class="tw"><input id="fEnd" type="text" placeholder="e.g. 7:30 pm" autocomplete="off" inputmode="text"><button type="button" class="clk" data-for="fEnd" aria-label="Pick a time">🕖</button></div><small class="terr" hidden>Type a time like 7:30 pm</small></div>
       </div>
       <div class="two">
         <div class="f"><label for="fCaller">Caller <small>(optional)</small></label><input id="fCaller"></div>
@@ -226,6 +236,12 @@ button.danger{border-color:#a3242f;color:#a3242f}
   </form>
 </dialog>
 
+<div id="tpick" class="tpick" hidden>
+  <div class="tl">Hour</div><div class="tg h" id="tpH"></div>
+  <div class="tl">Minutes</div><div class="tg m" id="tpM"></div>
+  <div class="tg ap" id="tpA"></div>
+  <div class="tpf"><button type="button" id="tpClear">Clear</button><button type="button" class="main" id="tpDone">Done</button></div>
+</div>
 <div id="toast"></div>
 
 <style>
@@ -385,12 +401,52 @@ function everyHint(){const n=Math.max(1,parseInt($("fEvery").value)||1),u=$("fUn
 $("fEvery").addEventListener("change",everyHint);$("fUntil").addEventListener("change",everyHint);
 $("fDate").addEventListener("change",()=>fillRepeat($("fRepeat").value));
 $("fRepeat").addEventListener("change",()=>fillRepeat($("fRepeat").value));
+function fmtField(t){if(!t)return"";let [h,m]=t.split(":").map(Number);const ap=h>=12?"pm":"am";h=h%12||12;return `${h}:${pad(m)} ${ap}`}
+// turns what people type ("7", "730", "7:30p", "19:30", "noon") into "HH:MM"; "" if blank, null if not a time
+function parseTime(str){
+  let t=String(str||"").trim().toLowerCase().replace(/\./g,"").replace(/\s+/g,"");
+  if(!t)return"";if(t==="noon")return"12:00";if(t==="midnight")return"00:00";
+  const m=t.match(/^(\d{1,2})(?::?(\d{2}))?(a|am|p|pm)?$/);if(!m)return null;
+  let h=+m[1],mi=m[2]?+m[2]:0;const ap=m[3]?m[3][0]:"";
+  if(mi>59)return null;
+  if(ap){if(h<1||h>12)return null;if(ap==="p"&&h<12)h+=12;if(ap==="a"&&h===12)h=0}
+  else{if(h>23)return null;if(h>=1&&h<=11)h+=12} // no am/pm: dances are usually afternoon/evening
+  return `${pad(h)}:${pad(mi)}`;
+}
+function checkTime(id){const el=$(id),v=parseTime(el.value),box=el.closest(".tf");box.classList.toggle("bad",v===null);box.querySelector(".terr").hidden=v!==null;if(v!==null)el.value=fmtField(v);return v}
+["fStart","fEnd"].forEach(id=>$(id).addEventListener("blur",()=>checkTime(id)));
+// clock picker: hours, minutes 00/15/30/45, am/pm
+let tpFor=null,tp={h:7,m:0,a:"pm"};
+$("tpH").innerHTML=[1,2,3,4,5,6,7,8,9,10,11,12].map(h=>`<button type="button" data-h="${h}">${h}</button>`).join("");
+$("tpM").innerHTML=[0,15,30,45].map(m=>`<button type="button" data-m="${m}">:${pad(m)}</button>`).join("");
+$("tpA").innerHTML=`<button type="button" data-a="am">am</button><button type="button" data-a="pm">pm</button>`;
+function tpShow(){document.querySelectorAll("#tpick [data-h]").forEach(b=>b.classList.toggle("on",+b.dataset.h===tp.h));document.querySelectorAll("#tpick [data-m]").forEach(b=>b.classList.toggle("on",+b.dataset.m===tp.m));document.querySelectorAll("#tpick [data-a]").forEach(b=>b.classList.toggle("on",b.dataset.a===tp.a))}
+function tpWrite(){if(tpFor){$(tpFor).value=`${tp.h}:${pad(tp.m)} ${tp.a}`;checkTime(tpFor)}}
+function tpClose(){$("tpick").hidden=true;tpFor=null}
+document.querySelectorAll(".clk").forEach(b=>b.onclick=()=>{
+  if(tpFor===b.dataset.for){tpClose();return}
+  tpFor=b.dataset.for;const v=parseTime($(tpFor).value);
+  if(v){let [h,m]=v.split(":").map(Number);tp={h:h%12||12,m:[0,15,30,45].includes(m)?m:Math.min(45,Math.round(m/15)*15),a:h>=12?"pm":"am"}}else if(tpFor==="fEnd"&&parseTime($("fStart").value)){let [h,m]=parseTime($("fStart").value).split(":").map(Number);h=(h+3)%24;tp={h:h%12||12,m:m-m%15,a:h>=12?"pm":"am"}}else tp={h:7,m:0,a:"pm"};
+  const pk=$("tpick"),dlg=$("evDlg");if(pk.parentNode!==dlg)dlg.appendChild(pk);
+  pk.hidden=false;tpShow();
+  const r=b.getBoundingClientRect(),w=pk.offsetWidth,hgt=pk.offsetHeight;
+  pk.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right-w))+"px";
+  pk.style.top=(r.bottom+6+hgt>innerHeight?Math.max(8,r.top-hgt-6):r.bottom+6)+"px";
+  if(!v)tpWrite();
+});
+$("tpick").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.h)tp.h=+b.dataset.h;else if(b.dataset.m)tp.m=+b.dataset.m;else if(b.dataset.a)tp.a=b.dataset.a;else return;
+  tpShow();tpWrite()});
+$("tpDone").onclick=tpClose;
+$("tpClear").onclick=()=>{if(tpFor){$(tpFor).value="";checkTime(tpFor)}tpClose()};
+$("evDlg").addEventListener("close",tpClose);
+$("evDlg").addEventListener("pointerdown",e=>{if(!$("tpick").hidden&&!e.target.closest("#tpick,.clk"))tpClose()});
 function openEv(id,dateStr,day){
   if(ONLINE&&!pass){unlock(()=>openEv(id,dateStr,day));return}
   const e=id?data.events.find(x=>x.id===id):null;editing=e;occDay=day||null;
   $("evHead").textContent=e?"Change event":"Add an event";
   $("fTitle").value=e?.title||"";$("fDate").value=e?.date||dateStr;$("fType").value=e?.type||TYPES[0][0];
-  $("fStart").value=e?.start||"";$("fEnd").value=e?.end||"";$("fCaller").value=e?.caller||"";$("fCuer").value=e?.cuer||"";
+  $("fStart").value=fmtField(e?.start);$("fEnd").value=fmtField(e?.end);document.querySelectorAll(".tf").forEach(f=>{f.classList.remove("bad");f.querySelector(".terr").hidden=true});$("fCaller").value=e?.caller||"";$("fCuer").value=e?.cuer||"";
   $("fPlace").value=e?.place||"";$("fNotes").value=e?.notes||"";$("fUntil").value=e?.until||"";$("fEvery").value=String(Math.min(60,e?.every||3));
   fillRepeat(e?.repeat||"none");
   const rep=e&&e.repeat&&e.repeat!=="none";
@@ -402,7 +458,9 @@ function openEv(id,dateStr,day){
 }
 $("evForm").addEventListener("submit",ev=>{
   ev.preventDefault();
-  const v={title:$("fTitle").value.trim(),date:$("fDate").value,type:$("fType").value,start:$("fStart").value,end:$("fEnd").value,caller:$("fCaller").value.trim(),cuer:$("fCuer").value.trim(),place:$("fPlace").value.trim(),notes:$("fNotes").value.trim(),repeat:$("fRepeat").value,every:$("fRepeat").value==="everyn"?Math.max(1,parseInt($("fEvery").value)||1):undefined,until:$("fRepeat").value==="none"?"":$("fUntil").value};
+  const st=checkTime("fStart"),en=checkTime("fEnd");
+  if(st===null){$("fStart").focus();return}if(en===null){$("fEnd").focus();return}
+  const v={title:$("fTitle").value.trim(),date:$("fDate").value,type:$("fType").value,start:st,end:en,caller:$("fCaller").value.trim(),cuer:$("fCuer").value.trim(),place:$("fPlace").value.trim(),notes:$("fNotes").value.trim(),repeat:$("fRepeat").value,every:$("fRepeat").value==="everyn"?Math.max(1,parseInt($("fEvery").value)||1):undefined,until:$("fRepeat").value==="none"?"":$("fUntil").value};
   if(!v.title||!v.date)return;
   if(editing)Object.assign(editing,v);else data.events.push({id:"e"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),skip:[],...v});
   save();$("evDlg").close();
