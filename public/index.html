@@ -49,6 +49,7 @@ header button.main{background:var(--gold);color:#111;border-color:var(--gold)}
       <button class="main" id="addBtn">+ Add an event</button>
       <button id="printBtn">Print…</button>
       <button id="copyBtn">Copy as text</button>
+      <button id="picBtn">Picture for Word</button>
       <button id="clubsBtn">Clubs</button>
       <button id="setBtn">Settings &amp; backup</button>
       <button id="helpBtn">How to use</button>
@@ -233,6 +234,7 @@ button.danger{border-color:#a3242f;color:#a3242f}
       <li><b>Change or delete:</b> click the event on the calendar or in the list below it. If one date of a repeating dance is cancelled, open that date and choose <b>Cancel just this date</b>.</li>
       <li><b>Change months:</b> use the ‹ and › arrows next to the month name.</li>
       <li><b>Saved clubs:</b> click <b>Clubs</b> to save each club's usual hall, times, caller and cuer. When adding an event, pick the club at the top and the details fill in. To copy an event to another date, open it and click <b>Copy to a new date</b>.</li>
+      <li><b>Into a Word document:</b> click <b>Picture for Word</b>, then <b>Copy picture</b> and paste it into Word, or download it and use <b>Insert → Pictures</b> in Word.</li>
       <li><b>For the newsletter:</b> click <b>Print…</b> and choose the calendar, the calendar plus a details list, or just the list, for one or several months. It is set up for letter paper (8.5 × 11 inches), sideways (Landscape). To get a file for the newsletter, choose <b>Save as PDF</b> as the printer. <b>Copy as text</b> gives a list you can paste into an email.</li>
       <li><b>Passing it on:</b> give the next person the calendar's web address and the editing passcode. Everything is saved online, so they see the same calendar on any computer, tablet or phone.</li>
     </ol>
@@ -293,6 +295,20 @@ button.danger{border-color:#a3242f;color:#a3242f}
     </div>
     <div class="df"><button type="button" class="x">Cancel</button><button type="submit" class="main">Print</button></div>
   </form>
+</dialog>
+
+<dialog id="picDlg">
+  <div class="dh"><h3>Picture for Word</h3><button type="button" class="x" aria-label="Close">×</button></div>
+  <div class="db">
+    <p style="margin-top:0">A picture of <b id="picMonth"></b>, sized for a sideways letter page. To get a different month, close this and use the ‹ › arrows first.</p>
+    <img id="picPrev" alt="Preview of the calendar picture" style="width:100%;border:1px solid var(--lav2);border-radius:8px;display:block">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
+      <button class="main" id="picDown">Download picture</button>
+      <button id="picCopy">Copy picture</button>
+    </div>
+    <p class="note" style="margin:0"><b>In Word:</b> click <b>Copy picture</b> here, then click in your document and press <b>Ctrl+V</b> (on a Mac, <b>⌘+V</b>). Or click <b>Download picture</b>, then in Word choose <b>Insert → Pictures → This Device</b> and pick the file from your Downloads folder.<br><br>For a full-page calendar, set the Word page sideways first: <b>Layout → Orientation → Landscape</b>.</p>
+  </div>
+  <div class="df"><button type="button" class="x main">Done</button></div>
 </dialog>
 
 <div id="printArea"></div>
@@ -623,6 +639,71 @@ $("addBtn").onclick=()=>openEv(null,(Y===now.getFullYear()&&M===now.getMonth())?
 $("prev").onclick=()=>{M--;if(M<0){M=11;Y--}render()};
 $("next").onclick=()=>{M++;if(M>11){M=0;Y++}render()};
 $("todayBtn").onclick=()=>{Y=now.getFullYear();M=now.getMonth();render()};
+// ---- picture for Word: draws the month on a canvas (11 x 8.5 in at 200 dpi)
+function hexOf(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()||"#888"}
+function tint(hex,a){const n=parseInt(hex.replace("#","").replace(/^(.)(.)(.)$/,"$1$1$2$2$3$3"),16),r=n>>16&255,g=n>>8&255,b=n&255,f=c=>Math.round(255-(255-c)*a);return `rgb(${f(r)},${f(g)},${f(b)})`}
+function wrapText(ctx,text,maxW){const words=String(text).split(/\s+/).filter(Boolean),lines=[];let line="";
+  for(const w of words){const t=line?line+" "+w:w;if(ctx.measureText(t).width<=maxW)line=t;else{if(line)lines.push(line);line=w;while(ctx.measureText(line).width>maxW&&line.length>1){let k=line.length;while(k>1&&ctx.measureText(line.slice(0,k)).width>maxW)k--;lines.push(line.slice(0,k));line=line.slice(k)}}}
+  if(line)lines.push(line);return lines}
+async function drawMonth(y,m){
+  try{await document.fonts.ready}catch(e){}
+  const S=2,LW=1100,LH=850,cv=document.createElement("canvas");cv.width=LW*S;cv.height=LH*S;
+  const c=cv.getContext("2d");c.scale(S,S);c.fillStyle="#fff";c.fillRect(0,0,LW,LH);c.textBaseline="alphabetic";
+  const SANS='"Atkinson Hyperlegible",Verdana,Arial,sans-serif',SERIF='Fraunces,Georgia,serif';
+  const map=monthMap(y,m),H=holOn()?holidays(y):{},n=dim(y,m),first=new Date(y,m,1).getDay(),off=data.monday?(first+6)%7:first,rows=Math.ceil((off+n)/7);
+  const heads=data.monday?[1,2,3,4,5,6,0]:[0,1,2,3,4,5,6];
+  const L=30,R=LW-30,top=96,hh=26,used=[...new Set(Object.values(map).flat().map(e=>e.type||"other"))];
+  const bottomSpace=(used.length?26:0)+(data.foot?22:0)+28,cw=(R-L)/7,rh=(LH-bottomSpace-top-hh)/rows;
+  c.textAlign="center";c.fillStyle="#141210";c.font=`700 30px ${SERIF}`;c.fillText(data.title||"",LW/2,52);
+  c.font=`16px ${SANS}`;c.fillStyle="#5a5248";c.fillText(`${MONTHS[m]} ${y}`,LW/2,78);
+  c.fillStyle="#000";c.fillRect(L,top,R-L,hh);c.fillStyle="#fff";c.font=`700 13px ${SANS}`;
+  heads.forEach((d,i)=>c.fillText(WD[d],L+cw*i+cw/2,top+18));
+  c.textAlign="left";
+  for(let cell=0;cell<rows*7;cell++){
+    const col=cell%7,row=Math.floor(cell/7),x=L+col*cw,yy=top+hh+row*rh,d=cell-off+1;
+    if(d<1||d>n){c.fillStyle="#f4f2ee";c.fillRect(x,yy,cw,rh);continue}
+    c.fillStyle="#141210";c.font=`700 14px ${SANS}`;c.fillText(String(d),x+5,yy+17);
+    let ty=yy+21;const hol=H[m+"-"+d];
+    if(hol){c.font=`italic 10.5px ${SANS}`;c.fillStyle="#7a5c0a";for(const ln of wrapText(c,hol,cw-10).slice(0,2)){ty+=12;c.fillText(ln,x+5,ty)}}
+    ty+=4;const evs=map[d]||[];
+    for(let i=0;i<evs.length;i++){
+      const e=evs[i],col1=hexOf(typeOf(e.type)[2]),tw=cw-16;
+      c.font=`700 12px ${SANS}`;const tl=wrapText(c,e.title,tw).slice(0,2);
+      const sub=[timeStr(e),[e.caller,e.cuer].filter(Boolean).join(" / ")].filter(Boolean).join(" ");
+      c.font=`11px ${SANS}`;const sl=sub?wrapText(c,sub,tw).slice(0,2):[];
+      const bh=6+tl.length*14+sl.length*13;
+      if(ty+bh>yy+rh-3){c.font=`italic 11px ${SANS}`;c.fillStyle="#5a5248";c.fillText(`+${evs.length-i} more`,x+6,Math.min(yy+rh-5,ty+12));break}
+      c.fillStyle=tint(col1,.13);c.fillRect(x+4,ty,cw-8,bh);c.fillStyle=col1;c.fillRect(x+4,ty,4,bh);
+      let ly=ty+2;c.fillStyle="#141210";c.font=`700 12px ${SANS}`;for(const ln of tl){ly+=13;c.fillText(ln,x+11,ly)}
+      c.fillStyle="#4a443c";c.font=`11px ${SANS}`;for(const ln of sl){ly+=13;c.fillText(ln,x+11,ly)}
+      ty+=bh+3;
+    }
+  }
+  // grid lines
+  c.strokeStyle="#666";c.lineWidth=1;c.beginPath();
+  for(let i=1;i<7;i++){const x=Math.round(L+cw*i)+.5;c.moveTo(x,top+hh);c.lineTo(x,top+hh+rows*rh)}
+  for(let r=1;r<rows;r++){const yy=Math.round(top+hh+rh*r)+.5;c.moveTo(L,yy);c.lineTo(R,yy)}
+  c.stroke();c.strokeStyle="#000";c.lineWidth=2;c.strokeRect(L,top,R-L,hh+rows*rh);
+  // legend + footer
+  let ly=top+hh+rows*rh+22;
+  if(used.length){c.font=`13px ${SANS}`;let lx=L;for(const t of TYPES.filter(t=>used.includes(t[0]))){c.fillStyle=hexOf(t[2]);c.fillRect(lx,ly-10,12,12);c.fillStyle="#5a5248";c.fillText(t[1],lx+17,ly);lx+=c.measureText(t[1]).width+40}ly+=24}
+  if(data.foot){c.textAlign="center";c.font=`13px ${SANS}`;c.fillStyle="#5a5248";c.fillText(data.foot,LW/2,ly)}
+  return cv;
+}
+let picCanvas=null,picName="";
+$("picBtn").onclick=async()=>{
+  $("picMonth").textContent=`${MONTHS[M]} ${Y}`;$("picPrev").removeAttribute("src");$("picDlg").showModal();
+  picCanvas=await drawMonth(Y,M);picName=`WDA-calendar-${Y}-${pad(M+1)}.png`;$("picPrev").src=picCanvas.toDataURL("image/png");
+};
+$("picDown").onclick=()=>{
+  if(!picCanvas)return;picCanvas.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=picName;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);toast("Picture saved to your Downloads folder")},"image/png");
+};
+$("picCopy").onclick=async()=>{
+  if(!picCanvas)return;
+  try{const blob=new Promise(r=>picCanvas.toBlob(r,"image/png"));await navigator.clipboard.write([new ClipboardItem({"image/png":blob})]);toast("Copied — now paste it into Word")}
+  catch(e){toast("This browser won't copy pictures — use Download picture instead")}
+};
+
 // ---- printing
 $("pN").innerHTML=Array.from({length:12},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join("");
 function pHint(){const n=+$("pN").value,e=new Date(Y,M+n-1,1);$("pHint").textContent=n===1?`Prints ${MONTHS[M]} ${Y}.`:`Prints ${MONTHS[M]} ${Y} through ${MONTHS[e.getMonth()]} ${e.getFullYear()}, one month per page.`}
