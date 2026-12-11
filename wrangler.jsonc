@@ -1,0 +1,9 @@
+{
+  "name": "wda-calendar",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  "kv_namespaces": [
+    { "binding": "CALENDAR", "id": "d32459195d2d4630a8143aa8adb8be98" }
+  ]
+}

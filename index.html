@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Western Dance Association Calendar</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fraunces:opsz,wght@9..144,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, plain words, big buttons — built for a volunteer, not a techie
+   IDEA: the printed newsletter calendar page itself, with an add-event card beside it
+   PICTURE: the month grid, large, events as little colored tickets
+   COLOUR and TYPE: gold, black, white and red; Atkinson Hyperlegible for reading, Fraunces for the month name
+   LAYOUT: toolbar on top, month grid, then event list; print shows only the newsletter page */
+:root{--purple:#a8191f;--gold:#d4a72c;--deep:#111;--lav:#f7f1e1;--lav2:#e3cf8f;--ink:#141210;--muted:#5a5248;--white:#fff;
+--c-dance:#b3202a;--c-lesson:#111;--c-round:#c99a1e;--c-special:#6e0f15;--c-meeting:#6b6b6b;--c-other:#8c7a4a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--lav);color:var(--ink);font:17px/1.45 "Atkinson Hyperlegible",Verdana,Arial,sans-serif}
+button,input,select,textarea{font:inherit;font-size:16px}
+button{min-height:44px;padding:8px 16px;border-radius:10px;border:2px solid var(--purple);background:var(--white);color:var(--purple);font-weight:700;cursor:pointer}
+button.main{background:var(--purple);color:#fff}
+button:hover{filter:brightness(1.08)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #e0a800;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--deep);color:#fff;border-bottom:5px solid var(--gold);padding:14px max(4vw,14px)}
+.hrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.app{font-weight:700;font-size:15px;color:var(--gold)}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+header button{background:transparent;color:#fff;border-color:var(--lav2)}
+header button.main{background:var(--gold);color:#111;border-color:var(--gold)}
+.nav{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+.nav h1{font:700 clamp(30px,5vw,48px)/1.05 Fraunces,Georgia,serif;margin:0 8px;min-width:8ch}
+.nav button{background:var(--purple);border-color:var(--purple);color:#fff;font-size:20px;padding:6px 16px}
+.nav .today{font-size:16px}
+.sync{margin-left:auto;font-size:15px;color:#e9e2cf;display:flex;align-items:center;gap:6px}
+.sync::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c,#999)}
+.sync.ok{--c:#3fb950}.sync.busy{--c:var(--gold)}.sync.bad{--c:#ff5a5f}
+</style>
+<header>
+  <div class="hrow">
+    <div class="app">Western Dance Association · Newsletter Calendar</div>
+    <div class="tools">
+      <button class="main" id="addBtn">+ Add an event</button>
+      <button id="printBtn">Print calendar</button>
+      <button id="copyBtn">Copy as text</button>
+      <button id="setBtn">Settings &amp; backup</button>
+      <button id="helpBtn">How to use</button>
+    </div>
+  </div>
+  <div class="nav">
+    <button id="prev" aria-label="Previous month">‹</button>
+    <h1 id="mname"></h1>
+    <button id="next" aria-label="Next month">›</button>
+    <button class="today" id="todayBtn">This month</button>
+    <span id="sync" class="sync" hidden></span>
+  </div>
+</header>
+
+<style>
+main{padding:16px max(4vw,14px) 40px;max-width:1400px;margin:0 auto}
+.sheet{background:#fff;border-radius:14px;padding:18px;box-shadow:0 2px 0 var(--lav2),0 10px 30px rgba(0,0,0,.12)}
+.ptitle{text-align:center;margin:0 0 2px;font:700 26px/1.15 Fraunces,Georgia,serif;color:var(--deep)}
+.psub{text-align:center;margin:0 0 12px;color:var(--muted);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:2px solid var(--deep);border-left:2px solid var(--deep)}
+.dow{background:var(--deep);color:#fff;text-align:center;font-weight:700;font-size:14px;padding:6px 2px;border-right:2px solid var(--deep)}
+.day{min-height:120px;border-right:1px solid #b5a98a;border-bottom:1px solid #b5a98a;padding:4px;cursor:pointer;position:relative}
+.day:nth-child(7n){border-right:2px solid var(--deep)}
+.day:hover{background:#fdf7e6}
+.day.out{background:#f4f2ee;cursor:default}
+.day.out:hover{background:#f4f2ee}
+.num{font-weight:700;font-size:15px;color:var(--deep)}
+.day.now .num{background:var(--purple);color:#fff;border-radius:999px;padding:0 7px}
+.ev{display:block;width:100%;text-align:left;border:0;border-left:4px solid var(--c);background:color-mix(in srgb,var(--c) 12%,#fff);color:var(--ink);border-radius:5px;padding:3px 5px;margin-top:4px;font-size:13px;line-height:1.25;min-height:0;font-weight:400}
+.ev b{display:block;font-size:13.5px}
+.ev .t{color:var(--muted);white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:14px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-right:6px;vertical-align:-1px}
+.foot{text-align:center;font-size:14px;color:var(--muted);margin-top:8px}
+@media(max-width:760px){.grid{display:block;border:0}.dow{display:none}.day{min-height:0;border:0;border-bottom:1px solid var(--lav2);padding:8px 4px;display:grid;grid-template-columns:3.2em 1fr;gap:2px 8px}.day.out{display:none}.day .ev{grid-column:2}.day .num{grid-row:1/span 9}.day:not(:has(.ev)){display:none}.day .wd{display:block!important;font-size:12px;color:var(--muted);font-weight:400}}
+</style>
+<main>
+  <div class="sheet" id="sheet">
+    <h2 class="ptitle" id="ptitle"></h2>
+    <p class="psub" id="psub"></p>
+    <div class="grid" id="grid"></div>
+    <div class="legend" id="legend"></div>
+    <p class="foot" id="pfoot"></p>
+  </div>
+
+<style>
+.list{margin-top:22px}
+.list h2{font:700 24px/1.1 Fraunces,Georgia,serif;margin:0 0 10px;color:var(--deep)}
+.item{display:grid;grid-template-columns:7.5em 1fr auto;gap:4px 14px;background:#fff;border-radius:10px;padding:10px 14px;margin-bottom:8px;border-left:6px solid var(--c);align-items:start}
+.item .d{font-weight:700}
+.item .d small{display:block;font-weight:400;color:var(--muted)}
+.item p{margin:2px 0 0;color:var(--muted);font-size:15px}
+.item .acts{display:flex;gap:6px;flex-wrap:wrap}
+.item .acts button{min-height:40px;padding:4px 12px;font-size:15px}
+.empty{background:#fff;border-radius:12px;padding:24px;text-align:center;color:var(--muted)}
+@media(max-width:600px){.item{grid-template-columns:1fr}.item .acts{justify-content:flex-start}}
+</style>
+  <section class="list" id="listWrap">
+    <h2>Events this month</h2>
+    <div id="list"></div>
+  </section>
+</main>
+
+<style>
+dialog{border:0;border-radius:16px;padding:0;width:min(640px,94vw);max-height:92vh;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.dh{background:var(--deep);color:#fff;border-bottom:4px solid var(--gold);padding:14px 20px;display:flex;justify-content:space-between;align-items:center}
+.dh h3{margin:0;font:700 22px Fraunces,Georgia,serif}
+.dh button{background:transparent;color:#fff;border-color:transparent;font-size:24px;padding:0 10px}
+.db{padding:16px 20px;overflow:auto;max-height:calc(92vh - 140px)}
+.f{display:flex;flex-direction:column;margin-bottom:12px}
+.f label{font-weight:700;margin-bottom:4px}
+.f small{color:var(--muted);font-weight:400}
+input,select,textarea{width:100%;min-height:44px;padding:8px 10px;border:2px solid #c9b98a;border-radius:8px;background:#fff;color:var(--ink)}
+textarea{min-height:70px;resize:vertical}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+.df{padding:12px 20px;border-top:1px solid var(--lav2);display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.df .left{margin-right:auto;display:flex;gap:8px;flex-wrap:wrap}
+button.danger{border-color:#a3242f;color:#a3242f}
+.check{display:flex;gap:10px;align-items:center;margin:8px 0}
+.check input{width:24px;min-height:24px}
+.help li{margin-bottom:8px}
+.note{background:var(--lav);border-radius:8px;padding:10px 12px;font-size:15px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--deep);color:#fff;padding:12px 20px;border-radius:10px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
+#toast.on{opacity:1}
+@media(max-width:520px){.two{grid-template-columns:1fr}}
+</style>
+
+<dialog id="evDlg">
+  <form id="evForm" method="dialog">
+    <div class="dh"><h3 id="evHead">Add an event</h3><button type="button" class="x" aria-label="Close">×</button></div>
+    <div class="db">
+      <div class="f"><label for="fTitle">Event or club name</label><input id="fTitle" required placeholder="For example: Saturday night club dance"></div>
+      <div class="two">
+        <div class="f"><label for="fDate">Date</label><input id="fDate" type="date" required></div>
+        <div class="f"><label for="fType">Kind of event</label><select id="fType"></select></div>
+      </div>
+      <div class="two">
+        <div class="f"><label for="fRepeat">Does it repeat?</label><select id="fRepeat"></select>
+          <div id="everyBox" hidden style="margin-top:10px;background:#fdf6e3;border:2px solid var(--gold);border-radius:10px;padding:10px">
+            <label for="fEvery">How many days apart?</label>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:4px"><span>Every</span><select id="fEvery" style="width:6em"></select><span>days</span></div>
+          </div></div>
+        <div class="f" id="untilBox"><label for="fUntil">Repeat until <small>(optional)</small></label><input id="fUntil" type="date"></div>
+      </div>
+      <p class="note" id="everyHint" hidden></p>
+      <div class="two">
+        <div class="f"><label for="fStart">Starts <small>(optional)</small></label><input id="fStart" type="time"></div>
+        <div class="f"><label for="fEnd">Ends <small>(optional)</small></label><input id="fEnd" type="time"></div>
+      </div>
+      <div class="two">
+        <div class="f"><label for="fCaller">Caller <small>(optional)</small></label><input id="fCaller"></div>
+        <div class="f"><label for="fCuer">Cuer <small>(optional)</small></label><input id="fCuer"></div>
+      </div>
+      <div class="f"><label for="fPlace">Location <small>(optional)</small></label><input id="fPlace" placeholder="Hall name, city"></div>
+      <div class="f"><label for="fNotes">Notes <small>(optional — level, theme, cost, contact)</small></label><textarea id="fNotes"></textarea></div>
+      <p class="note" id="occNote" hidden></p>
+    </div>
+    <div class="df">
+      <div class="left">
+        <button type="button" class="danger" id="delBtn">Delete event</button>
+        <button type="button" id="skipBtn">Cancel just this date</button>
+      </div>
+      <button type="button" class="x">Close</button>
+      <button type="submit" class="main">Save event</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="setDlg">
+  <div class="dh"><h3>Settings &amp; backup</h3><button type="button" class="x" aria-label="Close">×</button></div>
+  <div class="db">
+    <div class="f"><label for="sTitle">Calendar heading (printed at the top)</label><input id="sTitle"></div>
+    <div class="f"><label for="sFoot">Footer line (printed at the bottom)</label><input id="sFoot" placeholder="For example: Schedules can change — check with the club before you go."></div>
+    <div class="check"><input type="checkbox" id="sMon"><label for="sMon">Start weeks on Monday</label></div>
+    <div class="check"><input type="checkbox" id="sList"><label for="sList">Print the event details list after the calendar</label></div>
+    <h3 style="margin:18px 0 6px">Backup &amp; hand-off</h3>
+    <p class="note" id="setNote">Your events are saved in this web browser on this computer. To keep a safe copy, or to give the calendar to the next person, click <b>Save backup file</b> and send them that file together with this calendar file.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <button class="main" id="saveFile">Save backup file</button>
+      <button id="loadFile">Open a backup file…</button>
+      <input type="file" id="fileIn" accept=".json,application/json" hidden>
+      <button id="forget" hidden>Forget passcode on this device</button>
+    </div>
+    <p id="stat" style="color:var(--muted);font-size:15px"></p>
+  </div>
+  <div class="df"><button type="button" class="danger" id="wipe">Erase all events</button><button type="button" class="x main">Done</button></div>
+</dialog>
+
+<dialog id="helpDlg">
+  <div class="dh"><h3>How to use</h3><button type="button" class="x" aria-label="Close">×</button></div>
+  <div class="db help">
+    <ol>
+      <li><b>Add an event:</b> click <b>+ Add an event</b>, or click any day on the calendar. Fill in the name and date; everything else is optional.</li>
+      <li><b>Repeating dances:</b> for a club that dances every week, on the 2nd Saturday, or every few days (for example every 3 days until a set date), choose it under <b>Does it repeat?</b> You only enter it once.</li>
+      <li><b>Change or delete:</b> click the event on the calendar or in the list below it. If one date of a repeating dance is cancelled, open that date and choose <b>Cancel just this date</b>.</li>
+      <li><b>Change months:</b> use the ‹ and › arrows next to the month name.</li>
+      <li><b>For the newsletter:</b> click <b>Print calendar</b>. It is set up for letter paper (8.5 × 11 inches), sideways (Landscape). To get a file for the newsletter, choose <b>Save as PDF</b> as the printer. <b>Copy as text</b> gives a list you can paste into an email.</li>
+      <li><b>Passing it on:</b> give the next person the calendar's web address and the editing passcode. Everything is saved online, so they see the same calendar on any computer, tablet or phone.</li>
+    </ol>
+    <p class="note">Tip: anyone can view the calendar, but only people with the passcode can change it. It's still wise to save a backup file in <b>Settings &amp; backup</b> once a month.</p>
+  </div>
+  <div class="df"><button type="button" class="x main">Got it</button></div>
+</dialog>
+
+<dialog id="lockDlg">
+  <form id="lockForm" method="dialog">
+    <div class="dh"><h3>Enter the editing passcode</h3><button type="button" class="x" aria-label="Close">×</button></div>
+    <div class="db">
+      <p style="margin-top:0">Anyone can look at the calendar. To add or change events, enter the passcode given to the calendar editor.</p>
+      <div class="f"><label for="lockIn">Passcode</label><input id="lockIn" type="password" autocomplete="current-password" required></div>
+      <div class="check"><input type="checkbox" id="lockRem" checked><label for="lockRem">Remember it on this device</label></div>
+      <p id="lockMsg" style="color:#a8191f;font-weight:700" hidden>That passcode didn't work. Please try again.</p>
+    </div>
+    <div class="df"><button type="button" class="x">Cancel</button><button type="submit" class="main">Unlock editing</button></div>
+  </form>
+</dialog>
+
+<div id="toast"></div>
+
+<style>
+@media print{
+  @page{size:letter landscape;margin:0.4in}
+  body{background:#fff;font-size:12px}
+  header,dialog,#toast,.item .acts,#listWrap h2 button{display:none!important}
+  main{padding:0;max-width:none}
+  .sheet{box-shadow:none;padding:0;border-radius:0}
+  .grid{display:grid!important;border-top:2px solid #000;border-left:2px solid #000}
+  .dow{display:block!important;background:#000;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact;border-right:2px solid #000}
+  .day,.day.out{display:block!important;min-height:1.12in;border-right:1px solid #555;border-bottom:1px solid #555;padding:3px;break-inside:avoid}
+  .grid.six .day{min-height:.95in}
+  .ptitle{font-size:22px}.psub{margin-bottom:6px}
+  .day:nth-child(7n){border-right:2px solid #000}
+  .day .wd{display:none!important}
+  .day.now .num{background:none;color:#000;padding:0}
+  .ev{-webkit-print-color-adjust:exact;print-color-adjust:exact;font-size:10.5px;margin-top:2px;padding:1px 4px}
+  .ev b{font-size:11px}
+  .legend{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body:not(.plist) #listWrap{display:none}
+  #listWrap{break-before:page}
+  .item{break-inside:avoid;border:1px solid #ccc;border-left:6px solid var(--c);-webkit-print-color-adjust:exact;print-color-adjust:exact;grid-template-columns:8em 1fr}
+}
+</style>
+
+<script>
+{
+const TYPES=[["dance","Square dance","--c-dance"],["round","Round dance","--c-round"],["lesson","Lessons / class","--c-lesson"],["special","Special dance / festival","--c-special"],["meeting","Meeting","--c-meeting"],["other","Other","--c-other"]];
+const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const WD=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const KEY="sqdance-calendar-v1";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const iso=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
+const parse=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const dim=(y,m)=>new Date(y,m+1,0).getDate();
+const ord=n=>["1st","2nd","3rd","4th","5th"][n-1];
+
+let data={title:"Western Dance Association Calendar",foot:"",monday:false,printList:false,events:[]};
+try{const s=localStorage.getItem(KEY);if(s)data=Object.assign(data,JSON.parse(s))}catch(e){}
+if(!data.title||data.title==="Square & Round Dance Calendar")data.title="Western Dance Association Calendar";
+const ONLINE=/^https?:$/.test(location.protocol);
+let pass=null,version=0,saveT=null,pending=false;
+try{pass=localStorage.getItem(KEY+"-pass")||sessionStorage.getItem(KEY+"-pass")}catch(e){}
+function setSync(cls,txt){const s=$("sync");s.hidden=!ONLINE;s.className="sync "+cls;s.textContent=txt}
+function cache(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){if(!ONLINE)toast("Could not save in this browser — use Save backup file.")}}
+function save(){cache();if(!ONLINE)return;pending=true;setSync("busy","Saving…");clearTimeout(saveT);saveT=setTimeout(push,400)}
+async function push(){
+  try{
+    const r=await fetch("/api/data",{method:"PUT",headers:{"Content-Type":"application/json","X-Passcode":pass||""},body:JSON.stringify({version,data})});
+    const j=await r.json().catch(()=>({}));
+    if(r.ok){version=j.version;pending=false;setSync("ok","Saved online");return}
+    if(r.status===409){pending=false;version=j.version;if(j.data)data=Object.assign(data,j.data);cache();render();setSync("ok","Saved online");toast("Someone else changed the calendar at the same time. You're seeing the latest now — please redo your last change.");return}
+    if(r.status===401){forgetPass();setSync("bad","Not saved — passcode needed");unlock(push);return}
+    throw new Error(j.error||r.status);
+  }catch(e){setSync("bad","Not saved — retrying…");clearTimeout(saveT);saveT=setTimeout(push,8000)}
+}
+async function load(quiet){
+  if(!ONLINE)return;
+  try{
+    const r=await fetch("/api/data",{cache:"no-store"});const j=await r.json();
+    version=j.version||0;if(j.data)data=Object.assign({title:"Western Dance Association Calendar",foot:"",monday:false,printList:false,events:[]},j.data);
+    cache();render();setSync("ok","Up to date");
+  }catch(e){setSync("bad","Offline — showing the last copy on this device")}
+}
+function forgetPass(){pass=null;try{localStorage.removeItem(KEY+"-pass");sessionStorage.removeItem(KEY+"-pass")}catch(e){}}
+let afterUnlock=null;
+function unlock(cb){if(!ONLINE||pass){cb();return}afterUnlock=cb;$("lockIn").value="";$("lockMsg").hidden=true;$("lockDlg").showModal();setTimeout(()=>$("lockIn").focus(),50)}
+
+const now=new Date();
+let Y=now.getFullYear(),M=now.getMonth();
+// start on next month if we're past the 20th: newsletters are usually made ahead
+if(now.getDate()>20){M++;if(M>11){M=0;Y++}}
+
+function repeatOptions(dateStr){
+  const d=parse(dateStr||iso(Y,M,1)),n=Math.ceil(d.getDate()/7),w=WD[d.getDay()],last=d.getDate()+7>dim(d.getFullYear(),d.getMonth());
+  const o=[["none","No, just this once"],["everyn","Every few days"],["weekly",`Every ${w}`],["biweekly",`Every other ${w}`]];
+  if(n<=4)o.push(["nth",`The ${ord(n)} ${w} of every month`]);
+  if(last)o.push(["last",`The last ${w} of every month`]);
+  const dd=d.getDate(),sfx=[11,12,13].includes(dd)?"th":({1:"st",2:"nd",3:"rd"}[dd%10]||"th");
+  o.push(["monthday",`On the ${dd}${sfx} of every month`]);
+  return o;
+}
+function days(ev,y,m){
+  const s=parse(ev.date),u=ev.until?parse(ev.until):null,out=[],n=dim(y,m);
+  for(let d=1;d<=n;d++){
+    const t=new Date(y,m,d);
+    if(t<s||(u&&t>u))continue;
+    if(ev.skip&&ev.skip.includes(iso(y,m,d)))continue;
+    const r=ev.repeat||"none",sameWd=t.getDay()===s.getDay();
+    let ok=false;
+    if(r==="none")ok=+t===+s;
+    else if(r==="weekly")ok=sameWd;
+    else if(r==="everyn")ok=Math.round((t-s)/864e5)%Math.max(1,ev.every||1)===0;
+    else if(r==="biweekly")ok=sameWd&&Math.round((t-s)/864e5)%14===0;
+    else if(r==="nth")ok=sameWd&&Math.ceil(d/7)===Math.ceil(s.getDate()/7);
+    else if(r==="last")ok=sameWd&&d+7>n;
+    else if(r==="monthday")ok=d===s.getDate();
+    if(ok)out.push(d);
+  }
+  return out;
+}
+function fmtT(t){if(!t)return"";let [h,m]=t.split(":").map(Number);const ap=h>=12?"pm":"am";h=h%12||12;return m?`${h}:${pad(m)}${ap}`:`${h}${ap}`}
+function timeStr(e){return e.start?(fmtT(e.start)+(e.end?"–"+fmtT(e.end):"")):""}
+const typeOf=k=>TYPES.find(t=>t[0]===k)||TYPES[5];
+
+function monthEvents(){
+  const map={};
+  for(const e of data.events)for(const d of days(e,Y,M))(map[d]=map[d]||[]).push(e);
+  for(const d in map)map[d].sort((a,b)=>(a.start||"99").localeCompare(b.start||"99"));
+  return map;
+}
+
+function render(){
+  $("mname").textContent=`${MONTHS[M]} ${Y}`;
+  $("ptitle").textContent=data.title||"";
+  $("psub").textContent=`${MONTHS[M]} ${Y}`;
+  $("pfoot").textContent=data.foot||"";
+  document.body.classList.toggle("plist",!!data.printList);
+  const map=monthEvents(),first=new Date(Y,M,1).getDay(),off=data.monday?(first+6)%7:first,n=dim(Y,M);
+  const heads=data.monday?[1,2,3,4,5,6,0]:[0,1,2,3,4,5,6];
+  let h=heads.map(i=>`<div class="dow">${WD[i]}</div>`).join("");
+  const cells=Math.ceil((off+n)/7)*7;
+  for(let c=0;c<cells;c++){
+    const d=c-off+1;
+    if(d<1||d>n){h+=`<div class="day out"></div>`;continue}
+    const isNow=Y===now.getFullYear()&&M===now.getMonth()&&d===now.getDate();
+    const evs=(map[d]||[]).map(e=>`<button type="button" class="ev" style="--c:var(${typeOf(e.type)[2]})" data-id="${esc(e.id)}" data-d="${d}"><b>${esc(e.title)}</b>${e.start?`<span class="t">${esc(timeStr(e))}</span> `:""}${e.caller?esc(e.caller):""}${e.cuer?(e.caller?" / ":"")+esc(e.cuer):""}</button>`).join("");
+    h+=`<div class="day${isNow?" now":""}" data-day="${d}"><span class="num">${d}<span class="wd" style="display:none">${WD[new Date(Y,M,d).getDay()].slice(0,3)}</span></span>${evs}</div>`;
+  }
+  $("grid").innerHTML=h;$("grid").classList.toggle("six",cells>35);
+  const used=new Set(Object.values(map).flat().map(e=>e.type||"other"));
+  $("legend").innerHTML=TYPES.filter(t=>used.has(t[0])).map(t=>`<span style="--c:var(${t[2]})">${t[1]}</span>`).join("");
+  // list
+  const rows=[];
+  for(let d=1;d<=n;d++)for(const e of map[d]||[])rows.push([d,e]);
+  $("list").innerHTML=rows.length?rows.map(([d,e])=>{
+    const det=[e.caller&&"Caller: "+e.caller,e.cuer&&"Cuer: "+e.cuer,e.place].filter(Boolean).map(esc).join(" · ");
+    return `<div class="item" style="--c:var(${typeOf(e.type)[2]})"><div class="d">${WD[new Date(Y,M,d).getDay()].slice(0,3)}, ${MONTHS[M].slice(0,3)} ${d}<small>${esc(timeStr(e))}</small></div><div><b>${esc(e.title)}</b> <span style="color:var(--muted);font-size:14px">· ${esc(typeOf(e.type)[1])}</span>${det?`<p>${det}</p>`:""}${e.notes?`<p>${esc(e.notes)}</p>`:""}</div><div class="acts"><button type="button" data-id="${esc(e.id)}" data-d="${d}" class="edit">Edit</button></div></div>`}).join("")
+  :`<div class="empty"><p style="font-size:19px;margin:0 0 10px">No events in ${MONTHS[M]} yet.</p><button class="main" type="button" id="emptyAdd">+ Add the first event</button></div>`;
+  const ea=$("emptyAdd");if(ea)ea.onclick=()=>openEv(null,iso(Y,M,1));
+}
+
+// ---- event dialog
+let editing=null,occDay=null;
+$("fEvery").innerHTML=Array.from({length:60},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join("");
+$("fType").innerHTML=TYPES.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join("");
+function fillRepeat(val){
+  $("fRepeat").innerHTML=repeatOptions($("fDate").value).map(o=>`<option value="${o[0]}">${esc(o[1])}</option>`).join("");
+  $("fRepeat").value=val&&[...$("fRepeat").options].some(o=>o.value===val)?val:"none";
+  $("untilBox").style.visibility=$("fRepeat").value==="none"?"hidden":"visible";
+  $("everyBox").hidden=$("everyHint").hidden=$("fRepeat").value!=="everyn";everyHint();
+}
+function everyHint(){const n=Math.max(1,parseInt($("fEvery").value)||1),u=$("fUntil").value;$("everyHint").textContent=`Starting on the date above, then every ${n} day${n===1?"":"s"}${u?" until "+parse(u).toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}):" (set an end date with Repeat until)"}.`}
+$("fEvery").addEventListener("change",everyHint);$("fUntil").addEventListener("change",everyHint);
+$("fDate").addEventListener("change",()=>fillRepeat($("fRepeat").value));
+$("fRepeat").addEventListener("change",()=>fillRepeat($("fRepeat").value));
+function openEv(id,dateStr,day){
+  if(ONLINE&&!pass){unlock(()=>openEv(id,dateStr,day));return}
+  const e=id?data.events.find(x=>x.id===id):null;editing=e;occDay=day||null;
+  $("evHead").textContent=e?"Change event":"Add an event";
+  $("fTitle").value=e?.title||"";$("fDate").value=e?.date||dateStr;$("fType").value=e?.type||"dance";
+  $("fStart").value=e?.start||"";$("fEnd").value=e?.end||"";$("fCaller").value=e?.caller||"";$("fCuer").value=e?.cuer||"";
+  $("fPlace").value=e?.place||"";$("fNotes").value=e?.notes||"";$("fUntil").value=e?.until||"";$("fEvery").value=String(Math.min(60,e?.every||3));
+  fillRepeat(e?.repeat||"none");
+  const rep=e&&e.repeat&&e.repeat!=="none";
+  $("delBtn").hidden=!e;$("skipBtn").hidden=!(rep&&occDay);
+  $("delBtn").textContent=rep?"Delete all dates":"Delete event";
+  $("occNote").hidden=!(rep&&occDay);
+  if(rep&&occDay)$("occNote").textContent=`This is a repeating event. Changes here apply to every date. You opened ${WD[new Date(Y,M,occDay).getDay()]}, ${MONTHS[M]} ${occDay}.`;
+  $("evDlg").showModal();setTimeout(()=>$("fTitle").focus(),50);
+}
+$("evForm").addEventListener("submit",ev=>{
+  ev.preventDefault();
+  const v={title:$("fTitle").value.trim(),date:$("fDate").value,type:$("fType").value,start:$("fStart").value,end:$("fEnd").value,caller:$("fCaller").value.trim(),cuer:$("fCuer").value.trim(),place:$("fPlace").value.trim(),notes:$("fNotes").value.trim(),repeat:$("fRepeat").value,every:$("fRepeat").value==="everyn"?Math.max(1,parseInt($("fEvery").value)||1):undefined,until:$("fRepeat").value==="none"?"":$("fUntil").value};
+  if(!v.title||!v.date)return;
+  if(editing)Object.assign(editing,v);else data.events.push({id:"e"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),skip:[],...v});
+  save();$("evDlg").close();
+  const d=parse(v.date);if(!editing){Y=d.getFullYear();M=d.getMonth()}
+  render();toast("Event saved");
+});
+$("delBtn").onclick=()=>{if(!editing)return;if(!confirm(`Delete "${editing.title}"${editing.repeat!=="none"?" on every date":""}?`))return;data.events=data.events.filter(e=>e!==editing);save();$("evDlg").close();render();toast("Event deleted")};
+$("skipBtn").onclick=()=>{if(!editing||!occDay)return;(editing.skip=editing.skip||[]).push(iso(Y,M,occDay));save();$("evDlg").close();render();toast(`${MONTHS[M]} ${occDay} cancelled — other dates kept`)};
+
+// ---- clicks
+$("grid").addEventListener("click",ev=>{
+  const b=ev.target.closest(".ev");if(b){openEv(b.dataset.id,null,+b.dataset.d);return}
+  const c=ev.target.closest(".day:not(.out)");if(c)openEv(null,iso(Y,M,+c.dataset.day));
+});
+$("list").addEventListener("click",ev=>{const b=ev.target.closest(".edit");if(b)openEv(b.dataset.id,null,+b.dataset.d)});
+$("addBtn").onclick=()=>openEv(null,(Y===now.getFullYear()&&M===now.getMonth())?iso(Y,M,now.getDate()):iso(Y,M,1));
+$("prev").onclick=()=>{M--;if(M<0){M=11;Y--}render()};
+$("next").onclick=()=>{M++;if(M>11){M=0;Y++}render()};
+$("todayBtn").onclick=()=>{Y=now.getFullYear();M=now.getMonth();render()};
+$("printBtn").onclick=()=>{try{window.print()}catch(e){toast("Printing is blocked here — open the file in your web browser.")}};
+$("copyBtn").onclick=async()=>{
+  const map=monthEvents(),n=dim(Y,M);let t=`${data.title}\n${MONTHS[M]} ${Y}\n\n`;
+  for(let d=1;d<=n;d++)for(const e of map[d]||[]){
+    t+=`${WD[new Date(Y,M,d).getDay()]}, ${MONTHS[M]} ${d}${e.start?" — "+timeStr(e):""}\n  ${e.title}`;
+    const det=[e.caller&&"Caller: "+e.caller,e.cuer&&"Cuer: "+e.cuer,e.place].filter(Boolean).join(" · ");
+    if(det)t+=`\n  ${det}`;if(e.notes)t+=`\n  ${e.notes}`;t+="\n\n";
+  }
+  if(data.foot)t+=data.foot+"\n";
+  try{await navigator.clipboard.writeText(t);toast("Copied — paste it into your email or document")}catch(e){toast("Could not copy in this browser")}
+};
+
+// ---- settings
+function openSet(){
+  if(ONLINE&&!pass){unlock(openSet);return}
+  $("forget").hidden=!ONLINE;$("sTitle").value=data.title;$("sFoot").value=data.foot;$("sMon").checked=data.monday;$("sList").checked=data.printList;$("stat").textContent=`${data.events.length} event${data.events.length===1?"":"s"} saved in this browser.`;$("setDlg").showModal()}
+$("setBtn").onclick=openSet;
+["sTitle","sFoot"].forEach(id=>$(id).addEventListener("input",()=>{data[id==="sTitle"?"title":"foot"]=$(id).value;save();render()}));
+$("sMon").onchange=()=>{data.monday=$("sMon").checked;save();render()};
+$("sList").onchange=()=>{data.printList=$("sList").checked;save();render()};
+$("saveFile").onclick=()=>{
+  const blob=new Blob([JSON.stringify(data,null,1)],{type:"application/json"}),a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download=`WDA-calendar-backup-${iso(now.getFullYear(),now.getMonth(),now.getDate())}.json`;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast("Backup file saved to your Downloads folder");
+};
+$("loadFile").onclick=()=>$("fileIn").click();
+$("fileIn").onchange=async()=>{
+  const f=$("fileIn").files[0];if(!f)return;
+  try{const d=JSON.parse(await f.text());if(!Array.isArray(d.events))throw 0;
+    if(data.events.length&&!confirm(`Replace the ${data.events.length} events here with the ${d.events.length} events in this backup?`))return;
+    data=Object.assign({title:"",foot:"",monday:false,printList:false},d);save();render();openSet();toast("Backup loaded");
+  }catch(e){toast("That file isn't a calendar backup")}
+  $("fileIn").value="";
+};
+$("wipe").onclick=()=>{if(!confirm("Erase ALL events? Save a backup file first if you might need them."))return;data.events=[];save();render();openSet()};
+$("helpBtn").onclick=()=>$("helpDlg").showModal();
+document.querySelectorAll("dialog .x").forEach(b=>b.onclick=()=>b.closest("dialog").close());
+
+let tt;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),2600)}
+
+$("lockForm").addEventListener("submit",async ev=>{
+  ev.preventDefault();const p=$("lockIn").value;
+  try{const r=await fetch("/api/check",{method:"POST",headers:{"X-Passcode":p}});
+    if(!r.ok){$("lockMsg").hidden=false;return}
+  }catch(e){$("lockMsg").textContent="Can't reach the calendar right now. Check your internet connection.";$("lockMsg").hidden=false;return}
+  pass=p;try{($("lockRem").checked?localStorage:sessionStorage).setItem(KEY+"-pass",p)}catch(e){}
+  $("lockDlg").close();toast("Editing unlocked");const cb=afterUnlock;afterUnlock=null;if(cb)cb();
+});
+$("forget").onclick=()=>{forgetPass();$("forget").hidden=true;toast("Passcode forgotten on this device")};
+if(ONLINE){
+  $("setNote").innerHTML="The calendar is saved online, so it's the same on every computer, tablet and phone. To hand it on, give the next person this web address and the editing passcode. A backup file is still a good idea now and then.";
+  $("stat").hidden=true;
+  window.addEventListener("focus",()=>{if(!pending&&!document.querySelector("dialog[open]"))load(true)});
+  setSync("busy","Loading…");load();
+}
+
+render();
+try{if(!data.events.length&&!localStorage.getItem(KEY+"-seen")){localStorage.setItem(KEY+"-seen","1");$("helpDlg").showModal()}}catch(e){}
+}
+</script>
+</body>
+</html>
