@@ -14,7 +14,7 @@
    COLOUR and TYPE: gold, black, white and red; Atkinson Hyperlegible for reading, Fraunces for the month name
    LAYOUT: toolbar on top, month grid, then event list; print shows only the newsletter page */
 :root{--purple:#a8191f;--gold:#d4a72c;--deep:#111;--lav:#f7f1e1;--lav2:#e3cf8f;--ink:#141210;--muted:#5a5248;--white:#fff;
---c-dance:#b3202a;--c-lesson:#111;--c-round:#c99a1e;--c-special:#6e0f15;--c-meeting:#6b6b6b;--c-other:#8c7a4a;--c-sqround:#9a6b12;--c-line:#2f5d6e}
+--c-dance:#e02424;--c-lesson:#2e9e4a;--c-round:#f2b705;--c-special:#7b2cbf;--c-meeting:#8a8a8a;--c-other:#1aa39a;--c-sqround:#f07c00;--c-line:#1f8fd6}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--lav);color:var(--ink);font:17px/1.45 "Atkinson Hyperlegible",Verdana,Arial,sans-serif}
 button,input,select,textarea{font:inherit;font-size:16px}
@@ -78,9 +78,9 @@ main{padding:16px max(4vw,14px) 40px;max-width:1400px;margin:0 auto}
 .day.out:hover{background:#f4f2ee}
 .num{font-weight:700;font-size:15px;color:var(--deep)}
 .day.now .num{background:var(--purple);color:#fff;border-radius:999px;padding:0 7px}
-.ev{display:block;width:100%;text-align:left;border:0;border-left:4px solid var(--c);background:color-mix(in srgb,var(--c) 12%,#fff);color:var(--ink);border-radius:5px;padding:3px 5px;margin-top:4px;font-size:13px;line-height:1.25;min-height:0;font-weight:400}
+.ev{display:block;width:100%;text-align:left;border:0;border-left:6px solid var(--c);background:color-mix(in srgb,var(--c) 30%,#fff);color:var(--ink);border-radius:5px;padding:3px 5px;margin-top:4px;font-size:13px;line-height:1.25;min-height:0;font-weight:400}
 .ev b{display:block;font-size:13.5px}
-.ev .t{color:var(--muted);white-space:nowrap}
+.ev .t{color:#2b2620;white-space:nowrap}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:14px;color:var(--muted)}
 .legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-right:6px;vertical-align:-1px}
 .foot{text-align:center;font-size:14px;color:var(--muted);margin-top:8px}
@@ -100,7 +100,7 @@ main{padding:16px max(4vw,14px) 40px;max-width:1400px;margin:0 auto}
 <style>
 .list{margin-top:22px}
 .list h2{font:700 24px/1.1 Fraunces,Georgia,serif;margin:0 0 10px;color:var(--deep)}
-.item{display:grid;grid-template-columns:7.5em 1fr auto;gap:4px 14px;background:#fff;border-radius:10px;padding:10px 14px;margin-bottom:8px;border-left:6px solid var(--c);align-items:start}
+.item{display:grid;grid-template-columns:7.5em 1fr auto;gap:4px 14px;background:color-mix(in srgb,var(--c) 12%,#fff);border-radius:10px;padding:10px 14px;margin-bottom:8px;border-left:6px solid var(--c);align-items:start}
 .item .d{font-weight:700}
 .item .d small{display:block;font-weight:400;color:var(--muted)}
 .item p{margin:2px 0 0;color:var(--muted);font-size:15px}
@@ -673,9 +673,9 @@ async function drawMonth(y,m){
       c.font=`11px ${SANS}`;const sl=sub?wrapText(c,sub,tw).slice(0,2):[];
       const bh=6+tl.length*14+sl.length*13;
       if(ty+bh>yy+rh-3){c.font=`italic 11px ${SANS}`;c.fillStyle="#5a5248";c.fillText(`+${evs.length-i} more`,x+6,Math.min(yy+rh-5,ty+12));break}
-      c.fillStyle=tint(col1,.13);c.fillRect(x+4,ty,cw-8,bh);c.fillStyle=col1;c.fillRect(x+4,ty,4,bh);
-      let ly=ty+2;c.fillStyle="#141210";c.font=`700 12px ${SANS}`;for(const ln of tl){ly+=13;c.fillText(ln,x+11,ly)}
-      c.fillStyle="#4a443c";c.font=`11px ${SANS}`;for(const ln of sl){ly+=13;c.fillText(ln,x+11,ly)}
+      c.fillStyle=tint(col1,.30);c.fillRect(x+4,ty,cw-8,bh);c.fillStyle=col1;c.fillRect(x+4,ty,6,bh);
+      let ly=ty+2;c.fillStyle="#141210";c.font=`700 12px ${SANS}`;for(const ln of tl){ly+=13;c.fillText(ln,x+13,ly)}
+      c.fillStyle="#2b2620";c.font=`11px ${SANS}`;for(const ln of sl){ly+=13;c.fillText(ln,x+13,ly)}
       ty+=bh+3;
     }
   }
