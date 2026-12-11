@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Western Dance Association Calendar</title>
+<title>Western Dance Association Event Calendar</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fraunces:opsz,wght@9..144,700&display=swap" rel="stylesheet">
@@ -282,9 +282,11 @@ const parse=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)}
 const dim=(y,m)=>new Date(y,m+1,0).getDate();
 const ord=n=>["1st","2nd","3rd","4th","5th"][n-1];
 
-let data={title:"Western Dance Association Calendar",foot:"",monday:false,printList:false,events:[]};
+let data={title:"Western Dance Association Event Calendar",foot:"",monday:false,printList:false,events:[]};
 try{const s=localStorage.getItem(KEY);if(s)data=Object.assign(data,JSON.parse(s))}catch(e){}
-if(!data.title||data.title==="Square & Round Dance Calendar")data.title="Western Dance Association Calendar";
+const OLD_TITLES=["","Square & Round Dance Calendar","Western Dance Association Calendar"];
+function fixTitle(){if(OLD_TITLES.includes(data.title||""))data.title="Western Dance Association Event Calendar"}
+fixTitle();
 const ONLINE=/^https?:$/.test(location.protocol);
 let pass=null,version=0,saveT=null,pending=false;
 try{pass=localStorage.getItem(KEY+"-pass")||sessionStorage.getItem(KEY+"-pass")}catch(e){}
@@ -305,7 +307,7 @@ async function load(quiet){
   if(!ONLINE)return;
   try{
     const r=await fetch("/api/data",{cache:"no-store"});const j=await r.json();
-    version=j.version||0;if(j.data)data=Object.assign({title:"Western Dance Association Calendar",foot:"",monday:false,printList:false,events:[]},j.data);
+    version=j.version||0;if(j.data)data=Object.assign({title:"Western Dance Association Event Calendar",foot:"",monday:false,printList:false,events:[]},j.data);fixTitle();
     cache();render();setSync("ok","Up to date");
   }catch(e){setSync("bad","Offline — showing the last copy on this device")}
 }
