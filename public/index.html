@@ -14,7 +14,7 @@
    COLOUR and TYPE: gold, black, white and red; Atkinson Hyperlegible for reading, Fraunces for the month name
    LAYOUT: toolbar on top, month grid, then event list; print shows only the newsletter page */
 :root{--purple:#a8191f;--gold:#d4a72c;--deep:#111;--lav:#f7f1e1;--lav2:#e3cf8f;--ink:#141210;--muted:#5a5248;--white:#fff;
---c-dance:#b3202a;--c-lesson:#111;--c-round:#c99a1e;--c-special:#6e0f15;--c-meeting:#6b6b6b;--c-other:#8c7a4a}
+--c-dance:#b3202a;--c-lesson:#111;--c-round:#c99a1e;--c-special:#6e0f15;--c-meeting:#6b6b6b;--c-other:#8c7a4a;--c-sqround:#9a6b12;--c-line:#2f5d6e}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--lav);color:var(--ink);font:17px/1.45 "Atkinson Hyperlegible",Verdana,Arial,sans-serif}
 button,input,select,textarea{font:inherit;font-size:16px}
@@ -254,7 +254,7 @@ button.danger{border-color:#a3242f;color:#a3242f}
 
 <script>
 {
-const TYPES=[["dance","Square dance","--c-dance"],["round","Round dance","--c-round"],["lesson","Lessons / class","--c-lesson"],["special","Special dance / festival","--c-special"],["meeting","Meeting","--c-meeting"],["other","Other","--c-other"]];
+const TYPES=[["sqround","Square & Round Dance","--c-sqround"],["dance","Square dance","--c-dance"],["round","Round dance","--c-round"],["line","Line dance","--c-line"],["lesson","Lessons / class","--c-lesson"],["special","Special dance / festival","--c-special"],["meeting","Meeting","--c-meeting"],["other","Other","--c-other"]];
 const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
 const WD=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 const KEY="sqdance-calendar-v1";
@@ -332,7 +332,7 @@ function days(ev,y,m){
 }
 function fmtT(t){if(!t)return"";let [h,m]=t.split(":").map(Number);const ap=h>=12?"pm":"am";h=h%12||12;return m?`${h}:${pad(m)}${ap}`:`${h}${ap}`}
 function timeStr(e){return e.start?(fmtT(e.start)+(e.end?"–"+fmtT(e.end):"")):""}
-const typeOf=k=>TYPES.find(t=>t[0]===k)||TYPES[5];
+const typeOf=k=>TYPES.find(t=>t[0]===k)||TYPES.find(t=>t[0]==="other");
 
 function monthEvents(){
   const map={};
@@ -389,7 +389,7 @@ function openEv(id,dateStr,day){
   if(ONLINE&&!pass){unlock(()=>openEv(id,dateStr,day));return}
   const e=id?data.events.find(x=>x.id===id):null;editing=e;occDay=day||null;
   $("evHead").textContent=e?"Change event":"Add an event";
-  $("fTitle").value=e?.title||"";$("fDate").value=e?.date||dateStr;$("fType").value=e?.type||"dance";
+  $("fTitle").value=e?.title||"";$("fDate").value=e?.date||dateStr;$("fType").value=e?.type||TYPES[0][0];
   $("fStart").value=e?.start||"";$("fEnd").value=e?.end||"";$("fCaller").value=e?.caller||"";$("fCuer").value=e?.cuer||"";
   $("fPlace").value=e?.place||"";$("fNotes").value=e?.notes||"";$("fUntil").value=e?.until||"";$("fEvery").value=String(Math.min(60,e?.every||3));
   fillRepeat(e?.repeat||"none");
