@@ -34,8 +34,21 @@ header{background:var(--deep);color:#fff;border-bottom:5px solid var(--gold);pad
 .tools{display:flex;flex-wrap:wrap;gap:8px}
 header button{background:transparent;color:#fff;border-color:var(--lav2)}
 header button.main{background:var(--gold);color:#111;border-color:var(--gold)}
+header{position:relative}
+.menuBtn{display:none}.more{display:contents}
+.burger{display:inline-grid;gap:4px;margin-right:8px;vertical-align:middle}.burger i{display:block;width:18px;height:2px;background:currentColor;border-radius:2px}
+@media(max-width:600px){
+  .tools{width:100%;justify-content:space-between;flex-wrap:nowrap;position:relative}
+  .menuBtn{display:inline-flex;align-items:center}
+  .more{display:none;position:absolute;left:calc(-1*max(4vw,14px));right:calc(-1*max(4vw,14px));top:calc(100% + 8px);z-index:30;flex-direction:column;background:var(--deep);border-bottom:5px solid var(--gold);padding:6px max(4vw,14px) 14px;box-shadow:0 14px 30px rgba(0,0,0,.35)}
+  .more.open{display:flex}
+  .more button{border:0;border-bottom:1px solid #333;border-radius:0;text-align:left;min-height:52px;font-size:18px;background:transparent;color:#fff}
+  .more button:last-child{border-bottom:0}
+}
 .nav{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
-.nav h1{font:700 clamp(30px,5vw,48px)/1.05 Fraunces,Georgia,serif;margin:0 8px;min-width:8ch}
+.nav h1{font:700 clamp(30px,5vw,48px)/1.05 Fraunces,Georgia,serif;margin:0 8px;width:8.6em;text-align:center;white-space:nowrap}
+@media(max-width:600px){.nav{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;grid-template-areas:"p h n" "t t t" "s s s";gap:8px}
+  #prev{grid-area:p}#next{grid-area:n}.nav h1{grid-area:h;width:auto;margin:0;font-size:clamp(22px,7vw,32px)}.nav .today{grid-area:t;justify-self:start}.nav .sync{grid-area:s;margin-left:0;justify-self:start}}
 .nav button{background:var(--purple);border-color:var(--purple);color:#fff;font-size:20px;padding:6px 16px}
 .nav .today{font-size:16px}
 .sync{margin-left:auto;font-size:15px;color:#e9e2cf;display:flex;align-items:center;gap:6px}
@@ -47,12 +60,15 @@ header button.main{background:var(--gold);color:#111;border-color:var(--gold)}
     <div class="app">Western Dance Association · Newsletter Calendar</div>
     <div class="tools">
       <button class="main" id="addBtn">+ Add an event</button>
+      <button id="menuBtn" class="menuBtn" aria-expanded="false" aria-controls="more"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span>Menu</button>
+      <div id="more" class="more">
       <button id="printBtn">Print…</button>
       <button id="copyBtn">Copy as text</button>
       <button id="picBtn">Picture for Word</button>
       <button id="clubsBtn">Clubs</button>
       <button id="setBtn">Settings &amp; backup</button>
       <button id="helpBtn">How to use</button>
+      </div>
     </div>
   </div>
   <div class="nav">
@@ -786,6 +802,12 @@ $("wipe").onclick=()=>{if(!confirm("Erase ALL events? Save a backup file first i
 $("helpBtn").onclick=()=>$("helpDlg").showModal();
 document.querySelectorAll("dialog .x").forEach(b=>b.onclick=()=>b.closest("dialog").close());
 
+// ---- mobile menu
+function menuOpen(o){$("more").classList.toggle("open",o);$("menuBtn").setAttribute("aria-expanded",String(o))}
+$("menuBtn").onclick=e=>{e.stopPropagation();menuOpen(!$("more").classList.contains("open"))};
+$("more").addEventListener("click",e=>{if(e.target.closest("button"))menuOpen(false)});
+document.addEventListener("click",e=>{if(!e.target.closest("#more,#menuBtn"))menuOpen(false)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")menuOpen(false)});
 let tt;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),2600)}
 
 $("lockForm").addEventListener("submit",async ev=>{
