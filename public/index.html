@@ -47,8 +47,9 @@ header button.main{background:var(--gold);color:#111;border-color:var(--gold)}
     <div class="app">Western Dance Association · Newsletter Calendar</div>
     <div class="tools">
       <button class="main" id="addBtn">+ Add an event</button>
-      <button id="printBtn">Print calendar</button>
+      <button id="printBtn">Print…</button>
       <button id="copyBtn">Copy as text</button>
+      <button id="clubsBtn">Clubs</button>
       <button id="setBtn">Settings &amp; backup</button>
       <button id="helpBtn">How to use</button>
     </div>
@@ -82,6 +83,8 @@ main{padding:16px max(4vw,14px) 40px;max-width:1400px;margin:0 auto}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:14px;color:var(--muted)}
 .legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-right:6px;vertical-align:-1px}
 .foot{text-align:center;font-size:14px;color:var(--muted);margin-top:8px}
+.hol{display:block;font-size:11.5px;font-style:italic;color:#7a5c0a;line-height:1.2;margin-top:1px}
+#printArea{display:none}
 @media(max-width:760px){.grid{display:block;border:0}.dow{display:none}.day{min-height:0;border:0;border-bottom:1px solid var(--lav2);padding:8px 4px;display:grid;grid-template-columns:3.2em 1fr;gap:2px 8px}.day.out{display:none}.day .ev{grid-column:2}.day .num{grid-row:1/span 9}.day:not(:has(.ev)){display:none}.day .wd{display:block!important;font-size:12px;color:var(--muted);font-weight:400}}
 </style>
 <main>
@@ -143,6 +146,13 @@ button.danger{border-color:#a3242f;color:#a3242f}
 .tpf{display:flex;justify-content:space-between;gap:8px}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--deep);color:#fff;padding:12px 20px;border-radius:10px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
 #toast.on{opacity:1}
+.club{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;border:1px solid var(--lav2);border-left:6px solid var(--c);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.club p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.club .acts{display:flex;gap:6px}.club .acts button{min-height:40px;padding:4px 12px;font-size:15px}
+.linkbtn{border:0;background:none;color:var(--purple);text-decoration:underline;padding:4px 0;min-height:36px;font-weight:700;align-self:flex-start}
+.radio{display:flex;gap:10px;align-items:center;padding:8px 10px;border:2px solid var(--lav2);border-radius:10px;margin-bottom:8px;cursor:pointer}
+.radio input{width:22px;min-height:22px}
+.radio:has(input:checked){border-color:var(--gold);background:#fdf6e3}
 @media(max-width:520px){.two{grid-template-columns:1fr}}
 </style>
 
@@ -150,6 +160,7 @@ button.danger{border-color:#a3242f;color:#a3242f}
   <form id="evForm" method="dialog">
     <div class="dh"><h3 id="evHead">Add an event</h3><button type="button" class="x" aria-label="Close">×</button></div>
     <div class="db">
+      <div class="f" id="clubPick"><label for="fClub">Saved club <small>(optional — fills in the details below)</small></label><select id="fClub"></select></div>
       <div class="f"><label for="fTitle">Event or club name</label><input id="fTitle" required placeholder="For example: Saturday night club dance"></div>
       <div class="two">
         <div class="f"><label for="fDate">Date</label><input id="fDate" type="date" required></div>
@@ -172,7 +183,7 @@ button.danger{border-color:#a3242f;color:#a3242f}
         <div class="f"><label for="fCaller">Caller <small>(optional)</small></label><input id="fCaller"></div>
         <div class="f"><label for="fCuer">Cuer <small>(optional)</small></label><input id="fCuer"></div>
       </div>
-      <div class="f"><label for="fPlace">Location <small>(optional)</small></label><input id="fPlace" placeholder="Hall name, city"></div>
+      <div class="f"><label for="fPlace">Location <small>(optional)</small></label><input id="fPlace" placeholder="Hall name, city"><button type="button" class="linkbtn" id="saveClubBtn">Save these details as a club</button></div>
       <div class="f"><label for="fNotes">Notes <small>(optional — level, theme, cost, contact)</small></label><textarea id="fNotes"></textarea></div>
       <p class="note" id="occNote" hidden></p>
     </div>
@@ -180,6 +191,7 @@ button.danger{border-color:#a3242f;color:#a3242f}
       <div class="left">
         <button type="button" class="danger" id="delBtn">Delete event</button>
         <button type="button" id="skipBtn">Cancel just this date</button>
+        <button type="button" id="copyEvBtn">Copy to a new date</button>
       </div>
       <button type="button" class="x">Close</button>
       <button type="submit" class="main">Save event</button>
@@ -193,7 +205,7 @@ button.danger{border-color:#a3242f;color:#a3242f}
     <div class="f"><label for="sTitle">Calendar heading (printed at the top)</label><input id="sTitle"></div>
     <div class="f"><label for="sFoot">Footer line (printed at the bottom)</label><input id="sFoot" placeholder="For example: Schedules can change — check with the club before you go."></div>
     <div class="check"><input type="checkbox" id="sMon"><label for="sMon">Start weeks on Monday</label></div>
-    <div class="check"><input type="checkbox" id="sList"><label for="sList">Print the event details list after the calendar</label></div>
+    <div class="check"><input type="checkbox" id="sHol"><label for="sHol">Show holidays on the calendar</label></div>
     <h3 style="margin:18px 0 6px">Backup &amp; hand-off</h3>
     <p class="note" id="setNote">Your events are saved in this web browser on this computer. To keep a safe copy, or to give the calendar to the next person, click <b>Save backup file</b> and send them that file together with this calendar file.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
@@ -203,6 +215,11 @@ button.danger{border-color:#a3242f;color:#a3242f}
       <button id="forget" hidden>Forget passcode on this device</button>
     </div>
     <p id="stat" style="color:var(--muted);font-size:15px"></p>
+    <div id="verBox" hidden>
+      <h3 style="margin:18px 0 6px">Earlier versions</h3>
+      <p class="note">The calendar keeps copies on its own: one from the start of each day you made changes (kept 90 days), and one from just before the most recent change. If something was deleted by mistake, pick a copy and click Restore.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><select id="verSel" style="flex:1 1 260px"></select><button id="verRestore">Restore</button></div>
+    </div>
   </div>
   <div class="df"><button type="button" class="danger" id="wipe">Erase all events</button><button type="button" class="x main">Done</button></div>
 </dialog>
@@ -215,10 +232,11 @@ button.danger{border-color:#a3242f;color:#a3242f}
       <li><b>Repeating dances:</b> for a club that dances every week, on the 2nd Saturday, or every few days (for example every 3 days until a set date), choose it under <b>Does it repeat?</b> You only enter it once.</li>
       <li><b>Change or delete:</b> click the event on the calendar or in the list below it. If one date of a repeating dance is cancelled, open that date and choose <b>Cancel just this date</b>.</li>
       <li><b>Change months:</b> use the ‹ and › arrows next to the month name.</li>
-      <li><b>For the newsletter:</b> click <b>Print calendar</b>. It is set up for letter paper (8.5 × 11 inches), sideways (Landscape). To get a file for the newsletter, choose <b>Save as PDF</b> as the printer. <b>Copy as text</b> gives a list you can paste into an email.</li>
+      <li><b>Saved clubs:</b> click <b>Clubs</b> to save each club's usual hall, times, caller and cuer. When adding an event, pick the club at the top and the details fill in. To copy an event to another date, open it and click <b>Copy to a new date</b>.</li>
+      <li><b>For the newsletter:</b> click <b>Print…</b> and choose the calendar, the calendar plus a details list, or just the list, for one or several months. It is set up for letter paper (8.5 × 11 inches), sideways (Landscape). To get a file for the newsletter, choose <b>Save as PDF</b> as the printer. <b>Copy as text</b> gives a list you can paste into an email.</li>
       <li><b>Passing it on:</b> give the next person the calendar's web address and the editing passcode. Everything is saved online, so they see the same calendar on any computer, tablet or phone.</li>
     </ol>
-    <p class="note">Tip: anyone can view the calendar, but only people with the passcode can change it. It's still wise to save a backup file in <b>Settings &amp; backup</b> once a month.</p>
+    <p class="note">Tip: anyone can view the calendar, but only people with the passcode can change it. If something is deleted by mistake, go to <b>Settings &amp; backup → Earlier versions</b> to bring back an earlier copy.</p>
   </div>
   <div class="df"><button type="button" class="x main">Got it</button></div>
 </dialog>
@@ -236,6 +254,48 @@ button.danger{border-color:#a3242f;color:#a3242f}
   </form>
 </dialog>
 
+<dialog id="clubDlg">
+  <div class="dh"><h3>Saved clubs</h3><button type="button" class="x" aria-label="Close">×</button></div>
+  <div class="db">
+    <p style="margin-top:0">Save each club's usual details once. When you add an event, pick the club and its details fill in.</p>
+    <div id="clubList"></div>
+    <form id="clubForm">
+      <h3 id="clubHead" style="margin:14px 0 8px">Add a club</h3>
+      <div class="f"><label for="cName">Club name</label><input id="cName" required></div>
+      <div class="two">
+        <div class="f"><label for="cType">Kind of event</label><select id="cType"></select></div>
+        <div class="f"><label for="cPlace">Usual location</label><input id="cPlace" placeholder="Hall name, city"></div>
+      </div>
+      <div class="two">
+        <div class="f tf"><label for="cStart">Usually starts</label><div class="tw"><input id="cStart" type="text" placeholder="e.g. 7:30 pm" autocomplete="off"><button type="button" class="clk" data-for="cStart" aria-label="Pick a time">🕖</button></div><small class="terr" hidden>Type a time like 7:30 pm</small></div>
+        <div class="f tf"><label for="cEnd">Usually ends</label><div class="tw"><input id="cEnd" type="text" placeholder="e.g. 9:30 pm" autocomplete="off"><button type="button" class="clk" data-for="cEnd" aria-label="Pick a time">🕖</button></div><small class="terr" hidden>Type a time like 7:30 pm</small></div>
+      </div>
+      <div class="two">
+        <div class="f"><label for="cCaller">Caller</label><input id="cCaller"></div>
+        <div class="f"><label for="cCuer">Cuer</label><input id="cCuer"></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="submit" class="main" id="clubSave">Save club</button><button type="button" id="clubClear">Clear form</button></div>
+    </form>
+  </div>
+  <div class="df"><button type="button" class="x main">Done</button></div>
+</dialog>
+
+<dialog id="printDlg">
+  <form id="printForm" method="dialog">
+    <div class="dh"><h3>Print</h3><button type="button" class="x" aria-label="Close">×</button></div>
+    <div class="db">
+      <p style="margin:0 0 8px;font-weight:700">What would you like to print?</p>
+      <label class="radio"><input type="radio" name="pm" value="cal" checked> The calendar</label>
+      <label class="radio"><input type="radio" name="pm" value="both"> The calendar, then the list of event details</label>
+      <label class="radio"><input type="radio" name="pm" value="list"> Just the list of event details</label>
+      <div class="f" style="margin-top:12px"><label for="pN">How many months?</label><select id="pN"></select></div>
+      <p class="note" id="pHint" style="margin:0"></p>
+    </div>
+    <div class="df"><button type="button" class="x">Cancel</button><button type="submit" class="main">Print</button></div>
+  </form>
+</dialog>
+
+<div id="printArea"></div>
 <div id="tpick" class="tpick" hidden>
   <div class="tl">Hour</div><div class="tg h" id="tpH"></div>
   <div class="tl">Minutes</div><div class="tg m" id="tpM"></div>
@@ -262,8 +322,12 @@ button.danger{border-color:#a3242f;color:#a3242f}
   .ev{-webkit-print-color-adjust:exact;print-color-adjust:exact;font-size:10.5px;margin-top:2px;padding:1px 4px}
   .ev b{font-size:11px}
   .legend{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  body:not(.plist) #listWrap{display:none}
-  #listWrap{break-before:page}
+  body.printing main{display:none!important}
+  body.printing #printArea{display:block!important}
+  .pblock+.pblock{break-before:page}
+  .pblock .sheet{break-inside:avoid}
+  .plh{font:700 16px Fraunces,Georgia,serif;margin:10px 0 6px}
+  .hol{font-size:9.5px;color:#555}
   .item{break-inside:avoid;border:1px solid #ccc;border-left:6px solid var(--c);-webkit-print-color-adjust:exact;print-color-adjust:exact;grid-template-columns:8em 1fr}
 }
 </style>
@@ -352,11 +416,51 @@ function fmtT(t){if(!t)return"";let [h,m]=t.split(":").map(Number);const ap=h>=1
 function timeStr(e){return e.start?(fmtT(e.start)+(e.end?"–"+fmtT(e.end):"")):""}
 const typeOf=k=>TYPES.find(t=>t[0]===k)||TYPES.find(t=>t[0]==="other");
 
-function monthEvents(){
+// ---- holidays (US)
+const holCache={};
+function nthWd(y,m,wd,n){const f=new Date(y,m,1).getDay();return 1+((wd-f+7)%7)+(n-1)*7}
+function lastWd(y,m,wd){const n=dim(y,m),l=new Date(y,m,n).getDay();return n-((l-wd+7)%7)}
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return[mo-1,da]}
+function holidays(y){
+  if(holCache[y])return holCache[y];
+  const H={},add=(m,d,n)=>{const k=m+"-"+d;H[k]=H[k]?H[k]+" · "+n:n};
+  add(0,1,"New Year's Day");add(0,nthWd(y,0,1,3),"Martin Luther King Jr. Day");add(1,14,"Valentine's Day");add(1,nthWd(y,1,1,3),"Presidents' Day");
+  add(2,17,"St. Patrick's Day");const [em,ed]=easter(y);add(em,ed,"Easter");add(4,nthWd(y,4,0,2),"Mother's Day");add(4,lastWd(y,4,1),"Memorial Day");
+  add(5,nthWd(y,5,0,3),"Father's Day");add(5,19,"Juneteenth");add(6,4,"Independence Day");add(8,nthWd(y,8,1,1),"Labor Day");
+  add(9,31,"Halloween");add(10,11,"Veterans Day");add(10,nthWd(y,10,4,4),"Thanksgiving");add(11,24,"Christmas Eve");add(11,25,"Christmas Day");add(11,31,"New Year's Eve");
+  return holCache[y]=H;
+}
+const holOn=()=>data.holidays!==false;
+
+function monthMap(y,m){
   const map={};
-  for(const e of data.events)for(const d of days(e,Y,M))(map[d]=map[d]||[]).push(e);
+  for(const e of data.events)for(const d of days(e,y,m))(map[d]=map[d]||[]).push(e);
   for(const d in map)map[d].sort((a,b)=>(a.start||"99").localeCompare(b.start||"99"));
   return map;
+}
+const monthEvents=()=>monthMap(Y,M);
+function gridHTML(y,m,map){
+  const first=new Date(y,m,1).getDay(),off=data.monday?(first+6)%7:first,n=dim(y,m),H=holOn()?holidays(y):{};
+  const heads=data.monday?[1,2,3,4,5,6,0]:[0,1,2,3,4,5,6];
+  let h=heads.map(i=>`<div class="dow">${WD[i]}</div>`).join("");
+  const cells=Math.ceil((off+n)/7)*7;
+  for(let c=0;c<cells;c++){
+    const d=c-off+1;
+    if(d<1||d>n){h+=`<div class="day out"></div>`;continue}
+    const isNow=y===now.getFullYear()&&m===now.getMonth()&&d===now.getDate();
+    const hol=H[m+"-"+d];
+    const evs=(map[d]||[]).map(e=>`<button type="button" class="ev" style="--c:var(${typeOf(e.type)[2]})" data-id="${esc(e.id)}" data-d="${d}"><b>${esc(e.title)}</b>${e.start?`<span class="t">${esc(timeStr(e))}</span> `:""}${e.caller?esc(e.caller):""}${e.cuer?(e.caller?" / ":"")+esc(e.cuer):""}</button>`).join("");
+    h+=`<div class="day${isNow?" now":""}" data-day="${d}"><span class="num">${d}<span class="wd" style="display:none">${WD[new Date(y,m,d).getDay()].slice(0,3)}</span></span>${hol?`<span class="hol">${esc(hol)}</span>`:""}${evs}</div>`;
+  }
+  return {html:h,six:cells>35};
+}
+function legendHTML(map){const used=new Set(Object.values(map).flat().map(e=>e.type||"other"));return TYPES.filter(t=>used.has(t[0])).map(t=>`<span style="--c:var(${t[2]})">${t[1]}</span>`).join("")}
+function listRows(y,m,map,acts){
+  const rows=[],n=dim(y,m);
+  for(let d=1;d<=n;d++)for(const e of map[d]||[])rows.push([d,e]);
+  return rows.map(([d,e])=>{
+    const det=[e.caller&&"Caller: "+e.caller,e.cuer&&"Cuer: "+e.cuer,e.place].filter(Boolean).map(esc).join(" · ");
+    return `<div class="item" style="--c:var(${typeOf(e.type)[2]})"><div class="d">${WD[new Date(y,m,d).getDay()].slice(0,3)}, ${MONTHS[m].slice(0,3)} ${d}<small>${esc(timeStr(e))}</small></div><div><b>${esc(e.title)}</b> <span style="color:var(--muted);font-size:14px">· ${esc(typeOf(e.type)[1])}</span>${det?`<p>${det}</p>`:""}${e.notes?`<p>${esc(e.notes)}</p>`:""}</div>${acts?`<div class="acts"><button type="button" data-id="${esc(e.id)}" data-d="${d}" class="edit">Edit</button></div>`:""}</div>`}).join("");
 }
 
 function render(){
@@ -364,35 +468,18 @@ function render(){
   $("ptitle").textContent=data.title||"";
   $("psub").textContent=`${MONTHS[M]} ${Y}`;
   $("pfoot").textContent=data.foot||"";
-  document.body.classList.toggle("plist",!!data.printList);
-  const map=monthEvents(),first=new Date(Y,M,1).getDay(),off=data.monday?(first+6)%7:first,n=dim(Y,M);
-  const heads=data.monday?[1,2,3,4,5,6,0]:[0,1,2,3,4,5,6];
-  let h=heads.map(i=>`<div class="dow">${WD[i]}</div>`).join("");
-  const cells=Math.ceil((off+n)/7)*7;
-  for(let c=0;c<cells;c++){
-    const d=c-off+1;
-    if(d<1||d>n){h+=`<div class="day out"></div>`;continue}
-    const isNow=Y===now.getFullYear()&&M===now.getMonth()&&d===now.getDate();
-    const evs=(map[d]||[]).map(e=>`<button type="button" class="ev" style="--c:var(${typeOf(e.type)[2]})" data-id="${esc(e.id)}" data-d="${d}"><b>${esc(e.title)}</b>${e.start?`<span class="t">${esc(timeStr(e))}</span> `:""}${e.caller?esc(e.caller):""}${e.cuer?(e.caller?" / ":"")+esc(e.cuer):""}</button>`).join("");
-    h+=`<div class="day${isNow?" now":""}" data-day="${d}"><span class="num">${d}<span class="wd" style="display:none">${WD[new Date(Y,M,d).getDay()].slice(0,3)}</span></span>${evs}</div>`;
-  }
-  $("grid").innerHTML=h;$("grid").classList.toggle("six",cells>35);
-  const used=new Set(Object.values(map).flat().map(e=>e.type||"other"));
-  $("legend").innerHTML=TYPES.filter(t=>used.has(t[0])).map(t=>`<span style="--c:var(${t[2]})">${t[1]}</span>`).join("");
-  // list
-  const rows=[];
-  for(let d=1;d<=n;d++)for(const e of map[d]||[])rows.push([d,e]);
-  $("list").innerHTML=rows.length?rows.map(([d,e])=>{
-    const det=[e.caller&&"Caller: "+e.caller,e.cuer&&"Cuer: "+e.cuer,e.place].filter(Boolean).map(esc).join(" · ");
-    return `<div class="item" style="--c:var(${typeOf(e.type)[2]})"><div class="d">${WD[new Date(Y,M,d).getDay()].slice(0,3)}, ${MONTHS[M].slice(0,3)} ${d}<small>${esc(timeStr(e))}</small></div><div><b>${esc(e.title)}</b> <span style="color:var(--muted);font-size:14px">· ${esc(typeOf(e.type)[1])}</span>${det?`<p>${det}</p>`:""}${e.notes?`<p>${esc(e.notes)}</p>`:""}</div><div class="acts"><button type="button" data-id="${esc(e.id)}" data-d="${d}" class="edit">Edit</button></div></div>`}).join("")
-  :`<div class="empty"><p style="font-size:19px;margin:0 0 10px">No events in ${MONTHS[M]} yet.</p><button class="main" type="button" id="emptyAdd">+ Add the first event</button></div>`;
+  const map=monthMap(Y,M),g=gridHTML(Y,M,map);
+  $("grid").innerHTML=g.html;$("grid").classList.toggle("six",g.six);
+  $("legend").innerHTML=legendHTML(map);
+  const rows=listRows(Y,M,map,true);
+  $("list").innerHTML=rows||`<div class="empty"><p style="font-size:19px;margin:0 0 10px">No events in ${MONTHS[M]} yet.</p><button class="main" type="button" id="emptyAdd">+ Add the first event</button></div>`;
   const ea=$("emptyAdd");if(ea)ea.onclick=()=>openEv(null,iso(Y,M,1));
 }
 
 // ---- event dialog
 let editing=null,occDay=null;
 $("fEvery").innerHTML=Array.from({length:60},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join("");
-$("fType").innerHTML=TYPES.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join("");
+$("fType").innerHTML=$("cType").innerHTML=TYPES.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join("");
 function fillRepeat(val){
   $("fRepeat").innerHTML=repeatOptions($("fDate").value).map(o=>`<option value="${o[0]}">${esc(o[1])}</option>`).join("");
   $("fRepeat").value=val&&[...$("fRepeat").options].some(o=>o.value===val)?val:"none";
@@ -416,7 +503,7 @@ function parseTime(str){
   return `${pad(h)}:${pad(mi)}`;
 }
 function checkTime(id){const el=$(id),v=parseTime(el.value),box=el.closest(".tf");box.classList.toggle("bad",v===null);box.querySelector(".terr").hidden=v!==null;if(v!==null)el.value=fmtField(v);return v}
-["fStart","fEnd"].forEach(id=>$(id).addEventListener("blur",()=>checkTime(id)));
+["fStart","fEnd","cStart","cEnd"].forEach(id=>$(id).addEventListener("blur",()=>checkTime(id)));
 // clock picker: hours, minutes 00/15/30/45, am/pm
 let tpFor=null,tp={h:7,m:0,a:"pm"};
 $("tpH").innerHTML=[1,2,3,4,5,6,7,8,9,10,11,12].map(h=>`<button type="button" data-h="${h}">${h}</button>`).join("");
@@ -428,8 +515,11 @@ function tpClose(){$("tpick").hidden=true;tpFor=null}
 document.querySelectorAll(".clk").forEach(b=>b.onclick=()=>{
   if(tpFor===b.dataset.for){tpClose();return}
   tpFor=b.dataset.for;const v=parseTime($(tpFor).value);
-  if(v){let [h,m]=v.split(":").map(Number);tp={h:h%12||12,m:[0,15,30,45].includes(m)?m:Math.min(45,Math.round(m/15)*15),a:h>=12?"pm":"am"}}else if(tpFor==="fEnd"&&parseTime($("fStart").value)){let [h,m]=parseTime($("fStart").value).split(":").map(Number);h=(h+3)%24;tp={h:h%12||12,m:m-m%15,a:h>=12?"pm":"am"}}else tp={h:7,m:0,a:"pm"};
-  const pk=$("tpick"),dlg=$("evDlg");if(pk.parentNode!==dlg)dlg.appendChild(pk);
+  const sid=tpFor==="fEnd"?"fStart":tpFor==="cEnd"?"cStart":null,sv=sid?parseTime($(sid).value):"";
+  if(v){let [h,m]=v.split(":").map(Number);tp={h:h%12||12,m:[0,15,30,45].includes(m)?m:Math.min(45,Math.round(m/15)*15),a:h>=12?"pm":"am"}}
+  else if(sv){let [h,m]=sv.split(":").map(Number);h=(h+3)%24;tp={h:h%12||12,m:m-m%15,a:h>=12?"pm":"am"}}
+  else tp={h:7,m:0,a:"pm"};
+  const pk=$("tpick"),dlg=b.closest("dialog");if(pk.parentNode!==dlg)dlg.appendChild(pk);
   pk.hidden=false;tpShow();
   const r=b.getBoundingClientRect(),w=pk.offsetWidth,hgt=pk.offsetHeight;
   pk.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right-w))+"px";
@@ -441,23 +531,74 @@ $("tpick").addEventListener("click",e=>{const b=e.target.closest("button");if(!b
   tpShow();tpWrite()});
 $("tpDone").onclick=tpClose;
 $("tpClear").onclick=()=>{if(tpFor){$(tpFor).value="";checkTime(tpFor)}tpClose()};
-$("evDlg").addEventListener("close",tpClose);
-$("evDlg").addEventListener("pointerdown",e=>{if(!$("tpick").hidden&&!e.target.closest("#tpick,.clk"))tpClose()});
-function openEv(id,dateStr,day){
-  if(ONLINE&&!pass){unlock(()=>openEv(id,dateStr,day));return}
-  const e=id?data.events.find(x=>x.id===id):null;editing=e;occDay=day||null;
-  $("evHead").textContent=e?"Change event":"Add an event";
+["evDlg","clubDlg"].forEach(id=>{$(id).addEventListener("close",tpClose);$(id).addEventListener("pointerdown",e=>{if(!$("tpick").hidden&&!e.target.closest("#tpick,.clk"))tpClose()})});
+function openEv(id,dateStr,day,tpl){
+  if(ONLINE&&!pass){unlock(()=>openEv(id,dateStr,day,tpl));return}
+  const found=id?data.events.find(x=>x.id===id):null;editing=found;occDay=day||null;
+  const e=found||tpl||null;
+  $("evHead").textContent=found?"Change event":tpl?"Copy event — choose the new date":"Add an event";
+  fillClubPick();
   $("fTitle").value=e?.title||"";$("fDate").value=e?.date||dateStr;$("fType").value=e?.type||TYPES[0][0];
   $("fStart").value=fmtField(e?.start);$("fEnd").value=fmtField(e?.end);document.querySelectorAll(".tf").forEach(f=>{f.classList.remove("bad");f.querySelector(".terr").hidden=true});$("fCaller").value=e?.caller||"";$("fCuer").value=e?.cuer||"";
   $("fPlace").value=e?.place||"";$("fNotes").value=e?.notes||"";$("fUntil").value=e?.until||"";$("fEvery").value=String(Math.min(60,e?.every||3));
-  fillRepeat(e?.repeat||"none");
-  const rep=e&&e.repeat&&e.repeat!=="none";
-  $("delBtn").hidden=!e;$("skipBtn").hidden=!(rep&&occDay);
+  fillRepeat(tpl?"none":e?.repeat||"none");if(tpl){$("fUntil").value=""}
+  const rep=found&&found.repeat&&found.repeat!=="none";$("copyEvBtn").hidden=!found;
+  $("delBtn").hidden=!found;$("skipBtn").hidden=!(rep&&occDay);
   $("delBtn").textContent=rep?"Delete all dates":"Delete event";
   $("occNote").hidden=!(rep&&occDay);
   if(rep&&occDay)$("occNote").textContent=`This is a repeating event. Changes here apply to every date. You opened ${WD[new Date(Y,M,occDay).getDay()]}, ${MONTHS[M]} ${occDay}.`;
-  $("evDlg").showModal();setTimeout(()=>$("fTitle").focus(),50);
+  $("evDlg").showModal();setTimeout(()=>(tpl?$("fDate"):$("fTitle")).focus(),50);
 }
+$("copyEvBtn").onclick=()=>{
+  if(!editing)return;const t={...editing,title:$("fTitle").value.trim()||editing.title,type:$("fType").value,start:parseTime($("fStart").value)||"",end:parseTime($("fEnd").value)||"",caller:$("fCaller").value.trim(),cuer:$("fCuer").value.trim(),place:$("fPlace").value.trim(),notes:$("fNotes").value.trim(),date:occDay?iso(Y,M,occDay):editing.date};
+  $("evDlg").close();openEv(null,null,null,t);toast("Pick the new date, then Save event");
+};
+// ---- saved clubs
+const clubs=()=>data.clubs||(data.clubs=[]);
+function fillClubPick(){
+  const c=clubs().slice().sort((a,b)=>a.name.localeCompare(b.name));
+  $("clubPick").hidden=!c.length;
+  $("fClub").innerHTML=`<option value="">— Choose a club —</option>`+c.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("");
+}
+$("fClub").addEventListener("change",()=>{
+  const c=clubs().find(x=>x.id===$("fClub").value);if(!c)return;
+  $("fTitle").value=c.name;if(c.type)$("fType").value=c.type;
+  if(c.start)$("fStart").value=fmtField(c.start);if(c.end)$("fEnd").value=fmtField(c.end);
+  if(c.caller)$("fCaller").value=c.caller;if(c.cuer)$("fCuer").value=c.cuer;if(c.place)$("fPlace").value=c.place;
+  toast(`Filled in ${c.name}'s usual details`);
+});
+$("saveClubBtn").onclick=()=>{
+  const name=$("fTitle").value.trim();if(!name){toast("Type the club name first");$("fTitle").focus();return}
+  const st=checkTime("fStart"),en=checkTime("fEnd");if(st===null||en===null)return;
+  const v={name,type:$("fType").value,start:st,end:en,caller:$("fCaller").value.trim(),cuer:$("fCuer").value.trim(),place:$("fPlace").value.trim()};
+  const old=clubs().find(x=>x.name.toLowerCase()===name.toLowerCase());
+  if(old)Object.assign(old,v);else clubs().push({id:"c"+Date.now().toString(36),...v});
+  save();fillClubPick();toast(old?`Updated the club ${name}`:`Saved ${name} as a club`);
+};
+let clubEditing=null;
+function renderClubs(){
+  const c=clubs().slice().sort((a,b)=>a.name.localeCompare(b.name));
+  $("clubList").innerHTML=c.length?c.map(x=>{const det=[x.start&&fmtField(x.start)+(x.end?"–"+fmtField(x.end):""),x.place,x.caller&&"Caller: "+x.caller,x.cuer&&"Cuer: "+x.cuer].filter(Boolean).map(esc).join(" · ");
+    return `<div class="club" style="--c:var(${typeOf(x.type)[2]})"><div><b>${esc(x.name)}</b>${det?`<p>${det}</p>`:""}</div><div class="acts"><button type="button" data-ce="${esc(x.id)}">Edit</button><button type="button" class="danger" data-cd="${esc(x.id)}">Delete</button></div></div>`}).join("")
+    :`<p class="note">No clubs saved yet. Add the first one below.</p>`;
+}
+function clubForm(c){clubEditing=c||null;$("clubHead").textContent=c?`Change ${c.name}`:"Add a club";$("clubSave").textContent=c?"Save changes":"Save club";
+  $("cName").value=c?.name||"";$("cType").value=c?.type||TYPES[0][0];$("cStart").value=fmtField(c?.start);$("cEnd").value=fmtField(c?.end);$("cCaller").value=c?.caller||"";$("cCuer").value=c?.cuer||"";$("cPlace").value=c?.place||"";
+  document.querySelectorAll("#clubForm .tf").forEach(f=>{f.classList.remove("bad");f.querySelector(".terr").hidden=true})}
+function openClubs(){if(ONLINE&&!pass){unlock(openClubs);return}renderClubs();clubForm(null);$("clubDlg").showModal()}
+$("clubsBtn").onclick=openClubs;
+$("clubList").addEventListener("click",ev=>{
+  const e=ev.target.closest("[data-ce]"),d=ev.target.closest("[data-cd]");
+  if(e){clubForm(clubs().find(x=>x.id===e.dataset.ce));$("cName").focus()}
+  if(d){const c=clubs().find(x=>x.id===d.dataset.cd);if(c&&confirm(`Delete the saved club "${c.name}"? Events already on the calendar stay.`)){data.clubs=clubs().filter(x=>x!==c);save();renderClubs();if(clubEditing===c)clubForm(null)}}
+});
+$("clubForm").addEventListener("submit",ev=>{
+  ev.preventDefault();const st=checkTime("cStart"),en=checkTime("cEnd");if(st===null||en===null)return;
+  const v={name:$("cName").value.trim(),type:$("cType").value,start:st,end:en,caller:$("cCaller").value.trim(),cuer:$("cCuer").value.trim(),place:$("cPlace").value.trim()};if(!v.name)return;
+  if(clubEditing)Object.assign(clubEditing,v);else clubs().push({id:"c"+Date.now().toString(36),...v});
+  save();renderClubs();clubForm(null);toast(`Saved ${v.name}`);
+});
+$("clubClear").onclick=()=>clubForm(null);
 $("evForm").addEventListener("submit",ev=>{
   ev.preventDefault();
   const st=checkTime("fStart"),en=checkTime("fEnd");
@@ -482,7 +623,31 @@ $("addBtn").onclick=()=>openEv(null,(Y===now.getFullYear()&&M===now.getMonth())?
 $("prev").onclick=()=>{M--;if(M<0){M=11;Y--}render()};
 $("next").onclick=()=>{M++;if(M>11){M=0;Y++}render()};
 $("todayBtn").onclick=()=>{Y=now.getFullYear();M=now.getMonth();render()};
-$("printBtn").onclick=()=>{try{window.print()}catch(e){toast("Printing is blocked here — open the file in your web browser.")}};
+// ---- printing
+$("pN").innerHTML=Array.from({length:12},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join("");
+function pHint(){const n=+$("pN").value,e=new Date(Y,M+n-1,1);$("pHint").textContent=n===1?`Prints ${MONTHS[M]} ${Y}.`:`Prints ${MONTHS[M]} ${Y} through ${MONTHS[e.getMonth()]} ${e.getFullYear()}, one month per page.`}
+$("pN").onchange=pHint;
+$("printBtn").onclick=()=>{
+  let pr={mode:data.printList?"both":"cal",n:1};try{Object.assign(pr,JSON.parse(localStorage.getItem(KEY+"-print")||"{}"))}catch(e){}
+  document.querySelector(`#printForm input[value=${pr.mode}]`).checked=true;$("pN").value=String(pr.n);pHint();$("printDlg").showModal();
+};
+$("printForm").addEventListener("submit",ev=>{
+  ev.preventDefault();
+  const mode=document.querySelector("#printForm input[name=pm]:checked").value,n=+$("pN").value;
+  try{localStorage.setItem(KEY+"-print",JSON.stringify({mode,n}))}catch(e){}
+  let h="";const list=[];
+  for(let i=0;i<n;i++){
+    const dt=new Date(Y,M+i,1),y=dt.getFullYear(),m=dt.getMonth(),map=monthMap(y,m);
+    if(mode!=="list"){const g=gridHTML(y,m,map);h+=`<section class="pblock"><div class="sheet"><h2 class="ptitle">${esc(data.title)}</h2><p class="psub">${MONTHS[m]} ${y}</p><div class="grid${g.six?" six":""}">${g.html}</div><div class="legend">${legendHTML(map)}</div><p class="foot">${esc(data.foot)}</p></div></section>`}
+    const rows=listRows(y,m,map,false);
+    if(mode==="both")h+=`<section class="pblock"><h2 class="ptitle">${esc(data.title)}</h2><p class="psub">Event details — ${MONTHS[m]} ${y}</p>${rows||"<p>No events this month.</p>"}</section>`;
+    if(mode==="list")list.push(`<h3 class="plh">${MONTHS[m]} ${y}</h3>${rows||"<p>No events this month.</p>"}`);
+  }
+  if(mode==="list")h=`<section class="pblock"><h2 class="ptitle">${esc(data.title)}</h2><p class="psub">Event details</p>${list.join("")}${data.foot?`<p class="foot">${esc(data.foot)}</p>`:""}</section>`;
+  $("printArea").innerHTML=h;$("printDlg").close();document.body.classList.add("printing");
+  setTimeout(()=>{try{window.print()}catch(e){toast("Printing is blocked here.")}},50);
+});
+window.addEventListener("afterprint",()=>{document.body.classList.remove("printing");$("printArea").innerHTML=""});
 $("copyBtn").onclick=async()=>{
   const map=monthEvents(),n=dim(Y,M);let t=`${data.title}\n${MONTHS[M]} ${Y}\n\n`;
   for(let d=1;d<=n;d++)for(const e of map[d]||[]){
@@ -497,11 +662,31 @@ $("copyBtn").onclick=async()=>{
 // ---- settings
 function openSet(){
   if(ONLINE&&!pass){unlock(openSet);return}
-  $("forget").hidden=!ONLINE;$("sTitle").value=data.title;$("sFoot").value=data.foot;$("sMon").checked=data.monday;$("sList").checked=data.printList;$("stat").textContent=`${data.events.length} event${data.events.length===1?"":"s"} saved in this browser.`;$("setDlg").showModal()}
+  $("forget").hidden=!ONLINE;$("sTitle").value=data.title;$("sFoot").value=data.foot;$("sMon").checked=data.monday;$("sHol").checked=holOn();if(ONLINE)loadVersions();$("stat").textContent=`${data.events.length} event${data.events.length===1?"":"s"} saved in this browser.`;$("setDlg").showModal()}
 $("setBtn").onclick=openSet;
 ["sTitle","sFoot"].forEach(id=>$(id).addEventListener("input",()=>{data[id==="sTitle"?"title":"foot"]=$(id).value;save();render()}));
 $("sMon").onchange=()=>{data.monday=$("sMon").checked;save();render()};
-$("sList").onchange=()=>{data.printList=$("sList").checked;save();render()};
+$("sHol").onchange=()=>{data.holidays=$("sHol").checked;save();render()};
+async function loadVersions(){
+  const box=$("verBox"),sel=$("verSel");box.hidden=false;sel.innerHTML="<option>Loading…</option>";$("verRestore").disabled=true;
+  try{const r=await fetch("/api/backups",{headers:{"X-Passcode":pass||""},cache:"no-store"});if(!r.ok)throw 0;const j=await r.json();
+    const when=s=>s?new Date(s).toLocaleString("en-US",{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"";
+    const cnt=v=>v.events!=null?` (${v.events} event${v.events===1?"":"s"})`:"";
+    const opts=[];
+    if(j.previous)opts.push([j.previous.key,`Just before the most recent change — ${when(j.previous.saved)}${cnt(j.previous)}`]);
+    for(const b of j.daily)opts.push([b.key,`Start of ${parse(b.day).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"})}${cnt(b)}`]);
+    sel.innerHTML=opts.length?opts.map(o=>`<option value="${esc(o[0])}">${esc(o[1])}</option>`).join(""):"<option value=''>No earlier copies yet</option>";
+    $("verRestore").disabled=!opts.length;
+  }catch(e){sel.innerHTML="<option value=''>Couldn't load earlier copies</option>"}
+}
+$("verRestore").onclick=async()=>{
+  const key=$("verSel").value;if(!key)return;
+  if(!confirm(`Replace the calendar with this copy?\n\n${$("verSel").selectedOptions[0].textContent}\n\nThe calendar as it is now will be kept as "Just before the most recent change", so you can undo this.`))return;
+  try{const r=await fetch("/api/backups?key="+encodeURIComponent(key),{headers:{"X-Passcode":pass||""},cache:"no-store"});if(!r.ok)throw 0;const j=await r.json();
+    if(!j.data||!Array.isArray(j.data.events))throw 0;
+    data=Object.assign({title:"",foot:"",monday:false,printList:false,events:[]},j.data);fixTitle();save();render();$("setDlg").close();toast("Earlier version restored");
+  }catch(e){toast("Couldn't restore that copy — please try again")}
+};
 $("saveFile").onclick=()=>{
   const blob=new Blob([JSON.stringify(data,null,1)],{type:"application/json"}),a=document.createElement("a");
   a.href=URL.createObjectURL(blob);a.download=`WDA-calendar-backup-${iso(now.getFullYear(),now.getMonth(),now.getDate())}.json`;
