@@ -671,41 +671,50 @@ async function drawMonth(y,m,bw){
   const map=monthMap(y,m),H=holOn()?holidays(y):{},n=dim(y,m),first=new Date(y,m,1).getDay(),off=data.monday?(first+6)%7:first,rows=Math.ceil((off+n)/7);
   const heads=data.monday?[1,2,3,4,5,6,0]:[0,1,2,3,4,5,6];
   const L=30,R=LW-30,top=106,hh=26,used=bw?[]:[...new Set(Object.values(map).flat().map(e=>e.type||"other"))];
-  const bottomSpace=(used.length?26:0)+(data.foot?22:0)+28,cw=(R-L)/7,rh=(LH-bottomSpace-top-hh)/rows;
+  const bottomSpace=(used.length?26:0)+(data.foot?22:0)+28,cw=(R-L)/7,G=LH-bottomSpace-top-hh;
   c.textAlign="center";c.fillStyle="#141210";c.font=`700 30px ${SERIF}`;c.fillText(data.title||"",LW/2,48);
   c.font=`700 26px ${SERIF}`;c.fillStyle=bw?"#000":"#a8191f";c.fillText(`${MONTHS[m]} ${y}`,LW/2,86);
   c.fillStyle="#000";c.fillRect(L,top,R-L,hh);c.fillStyle="#fff";c.font=`700 13px ${SANS}`;
   heads.forEach((d,i)=>c.fillText(WD[d],L+cw*i+cw/2,top+18));
   c.textAlign="left";
+  // measure every event at text size f; shrink the text until the whole month fits on the page
+  const tw=cw-(bw?12:18);
+  const lay=(e,f)=>{const tm=timeStr(e),ppl=[e.caller,e.cuer].filter(Boolean).join(" / ");
+    c.font=`700 ${12*f}px ${SANS}`;const tl=wrapText(c,e.title,tw);c.font=`${11*f}px ${SANS}`;const pl=ppl?wrapText(c,ppl,tw):[];
+    return{tm,tl,pl,h:6*f+(tm?13*f:0)+tl.length*14*f+pl.length*13*f}};
+  const holLines=d=>{const h=H[m+"-"+d];if(!h)return[];c.font=`italic 10.5px ${SANS}`;return wrapText(c,h,cw-10)};
+  const need=f=>{const r=Array(rows).fill(30);for(let cell=0;cell<rows*7;cell++){const d=cell-off+1;if(d<1||d>n)continue;
+      let h=25+holLines(d).length*12;for(const e of map[d]||[])h+=lay(e,f).h+3*f;r[Math.floor(cell/7)]=Math.max(r[Math.floor(cell/7)],h+4)}return r};
+  let f=1,nd=need(f);
+  while(nd.reduce((a,b)=>a+b,0)>G&&f>.5){f-=.05;nd=need(f)}
+  // share the spare height so light weeks stay even
+  let lo=0,hi=G;for(let k=0;k<40;k++){const mid=(lo+hi)/2;nd.reduce((a,b)=>a+Math.max(b,mid),0)>G?hi=mid:lo=mid}
+  const rhs=nd.map(v=>Math.max(v,lo)),rowY=[top+hh];rhs.forEach((h,r)=>rowY.push(rowY[r]+h));
   for(let cell=0;cell<rows*7;cell++){
-    const col=cell%7,row=Math.floor(cell/7),x=L+col*cw,yy=top+hh+row*rh,d=cell-off+1;
+    const col=cell%7,row=Math.floor(cell/7),x=L+col*cw,yy=rowY[row],rh=rhs[row],d=cell-off+1;
     if(d<1||d>n){c.fillStyle=bw?"#eeeeee":"#f4f2ee";c.fillRect(x,yy,cw,rh);continue}
     c.fillStyle="#141210";c.font=`700 14px ${SANS}`;c.fillText(String(d),x+5,yy+17);
-    let ty=yy+21;const hol=H[m+"-"+d];
-    if(hol){c.font=`italic 10.5px ${SANS}`;c.fillStyle=bw?"#000":"#7a5c0a";for(const ln of wrapText(c,hol,cw-10).slice(0,2)){ty+=12;c.fillText(ln,x+5,ty)}}
-    ty+=4;const evs=map[d]||[];
-    for(let i=0;i<evs.length;i++){
-      const e=evs[i],col1=typeColor(e.type||"other",bw),tw=cw-16;
-      const tm=timeStr(e),ppl=[e.caller,e.cuer].filter(Boolean).join(" / ");
-      c.font=`700 12px ${SANS}`;const tl=wrapText(c,e.title,tw).slice(0,2);
-      c.font=`11px ${SANS}`;const pl=ppl?wrapText(c,ppl,tw).slice(0,2):[];
-      const bh=6+(tm?13:0)+tl.length*14+pl.length*13;
-      if(ty+bh>yy+rh-3){c.font=`italic 11px ${SANS}`;c.fillStyle="#5a5248";c.fillText(`+${evs.length-i} more`,x+6,Math.min(yy+rh-5,ty+12));break}
+    let ty=yy+21;
+    const hl=holLines(d);if(hl.length){c.font=`italic 10.5px ${SANS}`;c.fillStyle=bw?"#000":"#7a5c0a";for(const ln of hl){ty+=12;c.fillText(ln,x+5,ty)}}
+    ty+=4;
+    for(const e of map[d]||[]){
+      const col1=typeColor(e.type||"other",bw),o=lay(e,f),bh=o.h;
       if(!bw){c.fillStyle=tint(col1,.30);c.fillRect(x+4,ty,cw-8,bh);c.fillStyle=col1;c.fillRect(x+4,ty,6,bh)}const tx=bw?x+6:x+13;
-      let ly=ty+2;
-      if(tm){ly+=12;c.fillStyle="#2b2620";c.font=`700 11px ${SANS}`;c.fillText(tm,tx,ly)}
-      c.fillStyle="#141210";c.font=`700 12px ${SANS}`;for(const ln of tl){ly+=13;c.fillText(ln,tx,ly)}
-      c.fillStyle="#2b2620";c.font=`11px ${SANS}`;for(const ln of pl){ly+=13;c.fillText(ln,tx,ly)}
-      ty+=bh+3;
+      let ly=ty+2*f;
+      if(o.tm){ly+=12*f;c.fillStyle="#2b2620";c.font=`700 ${11*f}px ${SANS}`;c.fillText(o.tm,tx,ly)}
+      c.fillStyle="#141210";c.font=`700 ${12*f}px ${SANS}`;for(const ln of o.tl){ly+=13*f;c.fillText(ln,tx,ly)}
+      c.fillStyle="#2b2620";c.font=`${11*f}px ${SANS}`;for(const ln of o.pl){ly+=13*f;c.fillText(ln,tx,ly)}
+      ty+=bh+3*f;
     }
   }
   // grid lines
+  const gb=rowY[rows];
   c.strokeStyle="#666";c.lineWidth=1;c.beginPath();
-  for(let i=1;i<7;i++){const x=Math.round(L+cw*i)+.5;c.moveTo(x,top+hh);c.lineTo(x,top+hh+rows*rh)}
-  for(let r=1;r<rows;r++){const yy=Math.round(top+hh+rh*r)+.5;c.moveTo(L,yy);c.lineTo(R,yy)}
-  c.stroke();c.strokeStyle="#000";c.lineWidth=2;c.strokeRect(L,top,R-L,hh+rows*rh);
+  for(let i=1;i<7;i++){const x=Math.round(L+cw*i)+.5;c.moveTo(x,top+hh);c.lineTo(x,gb)}
+  for(let r=1;r<rows;r++){const yy=Math.round(rowY[r])+.5;c.moveTo(L,yy);c.lineTo(R,yy)}
+  c.stroke();c.strokeStyle="#000";c.lineWidth=2;c.strokeRect(L,top,R-L,gb-top);
   // legend + footer
-  let ly=top+hh+rows*rh+22;
+  let ly=gb+22;
   if(used.length){c.font=`13px ${SANS}`;let lx=L;for(const t of TYPES.filter(t=>used.includes(t[0]))){c.fillStyle=typeColor(t[0],bw);c.fillRect(lx,ly-10,12,12);c.fillStyle="#5a5248";c.fillText(t[1],lx+17,ly);lx+=c.measureText(t[1]).width+40}ly+=24}
   if(data.foot){c.textAlign="center";c.font=`13px ${SANS}`;c.fillStyle="#5a5248";c.fillText(data.foot,LW/2,ly)}
   return cv;
