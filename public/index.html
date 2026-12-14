@@ -691,7 +691,7 @@ async function drawMonth(y,m,bw){
       c.font=`11px ${SANS}`;const sl=sub?wrapText(c,sub,tw).slice(0,2):[];
       const bh=6+tl.length*14+sl.length*13;
       if(ty+bh>yy+rh-3){c.font=`italic 11px ${SANS}`;c.fillStyle="#5a5248";c.fillText(`+${evs.length-i} more`,x+6,Math.min(yy+rh-5,ty+12));break}
-      c.fillStyle=bw?"#f0f0f0":tint(col1,.30);c.fillRect(x+4,ty,cw-8,bh);if(bw){c.strokeStyle="#999";c.lineWidth=.75;c.strokeRect(x+4.5,ty+.5,cw-9,bh-1)}c.fillStyle=col1;c.fillRect(x+4,ty,6,bh);
+      c.fillStyle=bw?"#fff":tint(col1,.30);c.fillRect(x+4,ty,cw-8,bh);if(bw){c.strokeStyle="#555";c.lineWidth=.75;c.strokeRect(x+4.5,ty+.5,cw-9,bh-1)}c.fillStyle=col1;c.fillRect(x+4,ty,6,bh);
       let ly=ty+2;c.fillStyle="#141210";c.font=`700 12px ${SANS}`;for(const ln of tl){ly+=13;c.fillText(ln,x+13,ly)}
       c.fillStyle="#2b2620";c.font=`11px ${SANS}`;for(const ln of sl){ly+=13;c.fillText(ln,x+13,ly)}
       ty+=bh+3;
