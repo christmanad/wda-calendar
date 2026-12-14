@@ -670,10 +670,10 @@ async function drawMonth(y,m,bw){
   const SANS='"Atkinson Hyperlegible",Verdana,Arial,sans-serif',SERIF='Fraunces,Georgia,serif';
   const map=monthMap(y,m),H=holOn()?holidays(y):{},n=dim(y,m),first=new Date(y,m,1).getDay(),off=data.monday?(first+6)%7:first,rows=Math.ceil((off+n)/7);
   const heads=data.monday?[1,2,3,4,5,6,0]:[0,1,2,3,4,5,6];
-  const L=30,R=LW-30,top=96,hh=26,used=[...new Set(Object.values(map).flat().map(e=>e.type||"other"))];
+  const L=30,R=LW-30,top=106,hh=26,used=bw?[]:[...new Set(Object.values(map).flat().map(e=>e.type||"other"))];
   const bottomSpace=(used.length?26:0)+(data.foot?22:0)+28,cw=(R-L)/7,rh=(LH-bottomSpace-top-hh)/rows;
-  c.textAlign="center";c.fillStyle="#141210";c.font=`700 30px ${SERIF}`;c.fillText(data.title||"",LW/2,52);
-  c.font=`16px ${SANS}`;c.fillStyle=bw?"#333":"#5a5248";c.fillText(`${MONTHS[m]} ${y}`,LW/2,78);
+  c.textAlign="center";c.fillStyle="#141210";c.font=`700 30px ${SERIF}`;c.fillText(data.title||"",LW/2,48);
+  c.font=`700 26px ${SERIF}`;c.fillStyle=bw?"#000":"#a8191f";c.fillText(`${MONTHS[m]} ${y}`,LW/2,86);
   c.fillStyle="#000";c.fillRect(L,top,R-L,hh);c.fillStyle="#fff";c.font=`700 13px ${SANS}`;
   heads.forEach((d,i)=>c.fillText(WD[d],L+cw*i+cw/2,top+18));
   c.textAlign="left";
@@ -686,14 +686,16 @@ async function drawMonth(y,m,bw){
     ty+=4;const evs=map[d]||[];
     for(let i=0;i<evs.length;i++){
       const e=evs[i],col1=typeColor(e.type||"other",bw),tw=cw-16;
+      const tm=timeStr(e),ppl=[e.caller,e.cuer].filter(Boolean).join(" / ");
       c.font=`700 12px ${SANS}`;const tl=wrapText(c,e.title,tw).slice(0,2);
-      const sub=[timeStr(e),[e.caller,e.cuer].filter(Boolean).join(" / ")].filter(Boolean).join(" ");
-      c.font=`11px ${SANS}`;const sl=sub?wrapText(c,sub,tw).slice(0,2):[];
-      const bh=6+tl.length*14+sl.length*13;
+      c.font=`11px ${SANS}`;const pl=ppl?wrapText(c,ppl,tw).slice(0,2):[];
+      const bh=6+(tm?13:0)+tl.length*14+pl.length*13;
       if(ty+bh>yy+rh-3){c.font=`italic 11px ${SANS}`;c.fillStyle="#5a5248";c.fillText(`+${evs.length-i} more`,x+6,Math.min(yy+rh-5,ty+12));break}
-      c.fillStyle=bw?"#fff":tint(col1,.30);c.fillRect(x+4,ty,cw-8,bh);if(bw){c.strokeStyle="#555";c.lineWidth=.75;c.strokeRect(x+4.5,ty+.5,cw-9,bh-1)}c.fillStyle=col1;c.fillRect(x+4,ty,6,bh);
-      let ly=ty+2;c.fillStyle="#141210";c.font=`700 12px ${SANS}`;for(const ln of tl){ly+=13;c.fillText(ln,x+13,ly)}
-      c.fillStyle="#2b2620";c.font=`11px ${SANS}`;for(const ln of sl){ly+=13;c.fillText(ln,x+13,ly)}
+      if(!bw){c.fillStyle=tint(col1,.30);c.fillRect(x+4,ty,cw-8,bh);c.fillStyle=col1;c.fillRect(x+4,ty,6,bh)}const tx=bw?x+6:x+13;
+      let ly=ty+2;
+      if(tm){ly+=12;c.fillStyle="#2b2620";c.font=`700 11px ${SANS}`;c.fillText(tm,tx,ly)}
+      c.fillStyle="#141210";c.font=`700 12px ${SANS}`;for(const ln of tl){ly+=13;c.fillText(ln,tx,ly)}
+      c.fillStyle="#2b2620";c.font=`11px ${SANS}`;for(const ln of pl){ly+=13;c.fillText(ln,tx,ly)}
       ty+=bh+3;
     }
   }
