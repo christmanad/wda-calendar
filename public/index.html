@@ -64,7 +64,7 @@ header{position:relative}
       <div id="more" class="more">
       <button id="printBtn">Print…</button>
       <button id="copyBtn">Copy as text</button>
-      <button id="picBtn">Picture for Word</button>
+      <button id="picBtn">Save as PDF</button>
       <button id="clubsBtn">Clubs</button>
       <button id="setBtn">Settings &amp; backup</button>
       <button id="helpBtn">How to use</button>
@@ -250,7 +250,7 @@ button.danger{border-color:#a3242f;color:#a3242f}
       <li><b>Change or delete:</b> click the event on the calendar or in the list below it. If one date of a repeating dance is cancelled, open that date and choose <b>Cancel just this date</b>.</li>
       <li><b>Change months:</b> use the ‹ and › arrows next to the month name.</li>
       <li><b>Saved clubs:</b> click <b>Clubs</b> to save each club's usual hall, times, caller and cuer. When adding an event, pick the club at the top and the details fill in. To copy an event to another date, open it and click <b>Copy to a new date</b>.</li>
-      <li><b>Into a Word document:</b> click <b>Picture for Word</b>, then <b>Copy picture</b> and paste it into Word, or download it and use <b>Insert → Pictures</b> in Word.</li>
+      <li><b>PDF file:</b> click <b>Save as PDF</b>, choose color or black &amp; white and how many months, then <b>Download PDF</b>. It's saved to your Downloads folder, ready to email, print, or open in Word.</li>
       <li><b>For the newsletter:</b> click <b>Print…</b> and choose the calendar, the calendar plus a details list, or just the list, for one or several months. It is set up for letter paper (8.5 × 11 inches), sideways (Landscape). To get a file for the newsletter, choose <b>Save as PDF</b> as the printer. <b>Copy as text</b> gives a list you can paste into an email.</li>
       <li><b>Passing it on:</b> give the next person the calendar's web address and the editing passcode. Everything is saved online, so they see the same calendar on any computer, tablet or phone.</li>
     </ol>
@@ -314,17 +314,17 @@ button.danger{border-color:#a3242f;color:#a3242f}
 </dialog>
 
 <dialog id="picDlg">
-  <div class="dh"><h3>Picture for Word</h3><button type="button" class="x" aria-label="Close">×</button></div>
+  <div class="dh"><h3>Save as PDF</h3><button type="button" class="x" aria-label="Close">×</button></div>
   <div class="db">
-    <p style="margin-top:0">A picture of <b id="picMonth"></b>, sized for a sideways letter page. To get a different month, close this and use the ‹ › arrows first.</p>
-    <img id="picPrev" alt="Preview of the calendar picture" style="width:100%;border:1px solid var(--lav2);border-radius:8px;display:block">
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
-      <button class="main" id="picDown">Download picture</button>
-      <button id="picCopy">Copy picture</button>
-    </div>
-    <p class="note" style="margin:0"><b>In Word:</b> click <b>Copy picture</b> here, then click in your document and press <b>Ctrl+V</b> (on a Mac, <b>⌘+V</b>). Or click <b>Download picture</b>, then in Word choose <b>Insert → Pictures → This Device</b> and pick the file from your Downloads folder.<br><br>For a full-page calendar, set the Word page sideways first: <b>Layout → Orientation → Landscape</b>.</p>
+    <p style="margin:0 0 8px;font-weight:700">Color or black &amp; white?</p>
+    <label class="radio"><input type="radio" name="pdfc" value="color" checked> Color</label>
+    <label class="radio"><input type="radio" name="pdfc" value="bw"> Black &amp; white <small style="color:var(--muted)">(best for copiers and plain printers)</small></label>
+    <div class="f" style="margin-top:12px"><label for="pdfN">How many months?</label><select id="pdfN"></select></div>
+    <p class="note" id="pdfHint" style="margin:0 0 12px"></p>
+    <img id="picPrev" alt="Preview of the first page" style="width:100%;border:1px solid var(--lav2);border-radius:8px;display:block;min-height:120px;background:#fff">
+    <p class="note" style="margin:12px 0 0">Each month is one sideways letter page (11 × 8.5 in). <b>To use it in Word:</b> open Word, choose <b>File → Open</b> and pick the PDF from your Downloads folder, or <b>Insert → Object → Create from file</b> to put it into a document you already have.</p>
   </div>
-  <div class="df"><button type="button" class="x main">Done</button></div>
+  <div class="df"><button type="button" class="x">Cancel</button><button type="button" class="main" id="picDown">Download PDF</button></div>
 </dialog>
 
 <div id="printArea"></div>
@@ -661,7 +661,9 @@ function tint(hex,a){const n=parseInt(hex.replace("#","").replace(/^(.)(.)(.)$/,
 function wrapText(ctx,text,maxW){const words=String(text).split(/\s+/).filter(Boolean),lines=[];let line="";
   for(const w of words){const t=line?line+" "+w:w;if(ctx.measureText(t).width<=maxW)line=t;else{if(line)lines.push(line);line=w;while(ctx.measureText(line).width>maxW&&line.length>1){let k=line.length;while(k>1&&ctx.measureText(line.slice(0,k)).width>maxW)k--;lines.push(line.slice(0,k));line=line.slice(k)}}}
   if(line)lines.push(line);return lines}
-async function drawMonth(y,m){
+const BW_GRAYS=["#000000","#4d4d4d","#8c8c8c","#262626","#737373","#a6a6a6","#595959","#bfbfbf"];
+function typeColor(key,bw){const i=TYPES.findIndex(t=>t[0]===key),t=i<0?TYPES.find(t=>t[0]==="other"):TYPES[i];return bw?BW_GRAYS[TYPES.indexOf(t)%BW_GRAYS.length]:hexOf(t[2])}
+async function drawMonth(y,m,bw){
   try{await document.fonts.ready}catch(e){}
   const S=2,LW=1100,LH=850,cv=document.createElement("canvas");cv.width=LW*S;cv.height=LH*S;
   const c=cv.getContext("2d");c.scale(S,S);c.fillStyle="#fff";c.fillRect(0,0,LW,LH);c.textBaseline="alphabetic";
@@ -671,25 +673,25 @@ async function drawMonth(y,m){
   const L=30,R=LW-30,top=96,hh=26,used=[...new Set(Object.values(map).flat().map(e=>e.type||"other"))];
   const bottomSpace=(used.length?26:0)+(data.foot?22:0)+28,cw=(R-L)/7,rh=(LH-bottomSpace-top-hh)/rows;
   c.textAlign="center";c.fillStyle="#141210";c.font=`700 30px ${SERIF}`;c.fillText(data.title||"",LW/2,52);
-  c.font=`16px ${SANS}`;c.fillStyle="#5a5248";c.fillText(`${MONTHS[m]} ${y}`,LW/2,78);
+  c.font=`16px ${SANS}`;c.fillStyle=bw?"#333":"#5a5248";c.fillText(`${MONTHS[m]} ${y}`,LW/2,78);
   c.fillStyle="#000";c.fillRect(L,top,R-L,hh);c.fillStyle="#fff";c.font=`700 13px ${SANS}`;
   heads.forEach((d,i)=>c.fillText(WD[d],L+cw*i+cw/2,top+18));
   c.textAlign="left";
   for(let cell=0;cell<rows*7;cell++){
     const col=cell%7,row=Math.floor(cell/7),x=L+col*cw,yy=top+hh+row*rh,d=cell-off+1;
-    if(d<1||d>n){c.fillStyle="#f4f2ee";c.fillRect(x,yy,cw,rh);continue}
+    if(d<1||d>n){c.fillStyle=bw?"#eeeeee":"#f4f2ee";c.fillRect(x,yy,cw,rh);continue}
     c.fillStyle="#141210";c.font=`700 14px ${SANS}`;c.fillText(String(d),x+5,yy+17);
     let ty=yy+21;const hol=H[m+"-"+d];
-    if(hol){c.font=`italic 10.5px ${SANS}`;c.fillStyle="#7a5c0a";for(const ln of wrapText(c,hol,cw-10).slice(0,2)){ty+=12;c.fillText(ln,x+5,ty)}}
+    if(hol){c.font=`italic 10.5px ${SANS}`;c.fillStyle=bw?"#000":"#7a5c0a";for(const ln of wrapText(c,hol,cw-10).slice(0,2)){ty+=12;c.fillText(ln,x+5,ty)}}
     ty+=4;const evs=map[d]||[];
     for(let i=0;i<evs.length;i++){
-      const e=evs[i],col1=hexOf(typeOf(e.type)[2]),tw=cw-16;
+      const e=evs[i],col1=typeColor(e.type||"other",bw),tw=cw-16;
       c.font=`700 12px ${SANS}`;const tl=wrapText(c,e.title,tw).slice(0,2);
       const sub=[timeStr(e),[e.caller,e.cuer].filter(Boolean).join(" / ")].filter(Boolean).join(" ");
       c.font=`11px ${SANS}`;const sl=sub?wrapText(c,sub,tw).slice(0,2):[];
       const bh=6+tl.length*14+sl.length*13;
       if(ty+bh>yy+rh-3){c.font=`italic 11px ${SANS}`;c.fillStyle="#5a5248";c.fillText(`+${evs.length-i} more`,x+6,Math.min(yy+rh-5,ty+12));break}
-      c.fillStyle=tint(col1,.30);c.fillRect(x+4,ty,cw-8,bh);c.fillStyle=col1;c.fillRect(x+4,ty,6,bh);
+      c.fillStyle=bw?"#f0f0f0":tint(col1,.30);c.fillRect(x+4,ty,cw-8,bh);if(bw){c.strokeStyle="#999";c.lineWidth=.75;c.strokeRect(x+4.5,ty+.5,cw-9,bh-1)}c.fillStyle=col1;c.fillRect(x+4,ty,6,bh);
       let ly=ty+2;c.fillStyle="#141210";c.font=`700 12px ${SANS}`;for(const ln of tl){ly+=13;c.fillText(ln,x+13,ly)}
       c.fillStyle="#2b2620";c.font=`11px ${SANS}`;for(const ln of sl){ly+=13;c.fillText(ln,x+13,ly)}
       ty+=bh+3;
@@ -702,22 +704,54 @@ async function drawMonth(y,m){
   c.stroke();c.strokeStyle="#000";c.lineWidth=2;c.strokeRect(L,top,R-L,hh+rows*rh);
   // legend + footer
   let ly=top+hh+rows*rh+22;
-  if(used.length){c.font=`13px ${SANS}`;let lx=L;for(const t of TYPES.filter(t=>used.includes(t[0]))){c.fillStyle=hexOf(t[2]);c.fillRect(lx,ly-10,12,12);c.fillStyle="#5a5248";c.fillText(t[1],lx+17,ly);lx+=c.measureText(t[1]).width+40}ly+=24}
+  if(used.length){c.font=`13px ${SANS}`;let lx=L;for(const t of TYPES.filter(t=>used.includes(t[0]))){c.fillStyle=typeColor(t[0],bw);c.fillRect(lx,ly-10,12,12);c.fillStyle="#5a5248";c.fillText(t[1],lx+17,ly);lx+=c.measureText(t[1]).width+40}ly+=24}
   if(data.foot){c.textAlign="center";c.font=`13px ${SANS}`;c.fillStyle="#5a5248";c.fillText(data.foot,LW/2,ly)}
   return cv;
 }
-let picCanvas=null,picName="";
-$("picBtn").onclick=async()=>{
-  $("picMonth").textContent=`${MONTHS[M]} ${Y}`;$("picPrev").removeAttribute("src");$("picDlg").showModal();
-  picCanvas=await drawMonth(Y,M);picName=`WDA-calendar-${Y}-${pad(M+1)}.png`;$("picPrev").src=picCanvas.toDataURL("image/png");
+// builds a PDF with one landscape letter page per JPEG image (no outside library)
+function buildPDF(imgs){
+  const enc=new TextEncoder(),parts=[],offs=[];let len=0;
+  const push=x=>{const b=typeof x==="string"?enc.encode(x):x;parts.push(b);len+=b.length};
+  const obj=(n,body)=>{offs[n]=len;push(`${n} 0 obj\n`);body();push("\nendobj\n")};
+  push("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+  const N=imgs.length,kids=imgs.map((_,i)=>`${3+i*3} 0 R`).join(" ");
+  obj(1,()=>push("<< /Type /Catalog /Pages 2 0 R >>"));
+  obj(2,()=>push(`<< /Type /Pages /Kids [${kids}] /Count ${N} >>`));
+  imgs.forEach((im,i)=>{
+    const pg=3+i*3,ct=pg+1,ix=pg+2,cs="q 792 0 0 612 0 0 cm /Im0 Do Q";
+    obj(pg,()=>push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 792 612] /Resources << /XObject << /Im0 ${ix} 0 R >> >> /Contents ${ct} 0 R >>`));
+    obj(ct,()=>push(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
+    obj(ix,()=>{push(`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.bytes.length} >>\nstream\n`);push(im.bytes);push("\nendstream")});
+  });
+  const xref=len,total=2+N*3;
+  push(`xref\n0 ${total+1}\n0000000000 65535 f \n`+Array.from({length:total},(_,k)=>String(offs[k+1]).padStart(10,"0")+" 00000 n \n").join(""));
+  push(`trailer\n<< /Size ${total+1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  return new Blob(parts,{type:"application/pdf"});
+}
+function jpegOf(cv){const d=atob(cv.toDataURL("image/jpeg",.92).split(",")[1]),b=new Uint8Array(d.length);for(let i=0;i<d.length;i++)b[i]=d.charCodeAt(i);return{bytes:b,w:cv.width,h:cv.height}}
+$("pdfN").innerHTML=Array.from({length:12},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join("");
+const pdfBW=()=>document.querySelector("#picDlg input[name=pdfc]:checked").value==="bw";
+function pdfHint(){const n=+$("pdfN").value,e=new Date(Y,M+n-1,1);$("pdfHint").textContent=n===1?`${MONTHS[M]} ${Y}, one page.`:`${MONTHS[M]} ${Y} through ${MONTHS[e.getMonth()]} ${e.getFullYear()}, one page per month.`}
+async function pdfPreview(){const cv=await drawMonth(Y,M,pdfBW());$("picPrev").src=cv.toDataURL("image/jpeg",.8)}
+$("picBtn").onclick=()=>{
+  let pr={c:"color",n:1};try{Object.assign(pr,JSON.parse(localStorage.getItem(KEY+"-pdf")||"{}"))}catch(e){}
+  document.querySelector(`#picDlg input[value=${pr.c}]`).checked=true;$("pdfN").value=String(pr.n);
+  pdfHint();$("picPrev").removeAttribute("src");$("picDlg").showModal();pdfPreview();
 };
-$("picDown").onclick=()=>{
-  if(!picCanvas)return;picCanvas.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=picName;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);toast("Picture saved to your Downloads folder")},"image/png");
-};
-$("picCopy").onclick=async()=>{
-  if(!picCanvas)return;
-  try{const blob=new Promise(r=>picCanvas.toBlob(r,"image/png"));await navigator.clipboard.write([new ClipboardItem({"image/png":blob})]);toast("Copied — now paste it into Word")}
-  catch(e){toast("This browser won't copy pictures — use Download picture instead")}
+$("pdfN").onchange=pdfHint;
+document.querySelectorAll("#picDlg input[name=pdfc]").forEach(r=>r.onchange=pdfPreview);
+$("picDown").onclick=async()=>{
+  const bw=pdfBW(),n=+$("pdfN").value,btn=$("picDown");
+  try{localStorage.setItem(KEY+"-pdf",JSON.stringify({c:bw?"bw":"color",n}))}catch(e){}
+  btn.disabled=true;btn.textContent="Making PDF…";
+  try{
+    const imgs=[];for(let i=0;i<n;i++){const dt=new Date(Y,M+i,1);imgs.push(jpegOf(await drawMonth(dt.getFullYear(),dt.getMonth(),bw)))}
+    const blob=buildPDF(imgs),end=new Date(Y,M+n-1,1);
+    const name=`WDA-calendar-${Y}-${pad(M+1)}${n>1?`-to-${end.getFullYear()}-${pad(end.getMonth()+1)}`:""}${bw?"-black-white":""}.pdf`;
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    toast("PDF saved to your Downloads folder");$("picDlg").close();
+  }catch(e){toast("Couldn't make the PDF — please try again")}
+  btn.disabled=false;btn.textContent="Download PDF";
 };
 
 // ---- printing
